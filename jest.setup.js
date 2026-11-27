@@ -125,3 +125,6 @@ jest.mock('react-native-image-picker', () => ({
   launchCamera: jest.fn(async () => ({ didCancel: true })),
 }));
 jest.mock('@react-native-masked-view/masked-view', () => 'MaskedView');
+
+// The payment page is a native web view
+jest.mock('react-native-webview', () => ({ WebView: () => null }));

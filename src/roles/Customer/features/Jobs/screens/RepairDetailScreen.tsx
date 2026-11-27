@@ -15,13 +15,15 @@ import Button from '@/components/Button';
 import Squeeze from '@/components/Squeeze';
 import CtiLoader from '@/components/CtiLoader';
 import AlertModal, { AlertModalType } from '@/components/AlertModal';
+import ConfirmModal from '@/components/ConfirmModal';
+import { formatDateTime } from '@/utils/dateFormat';
+import { canClose, canReport, canReview, disputeState } from '../utils/bookingRules';
 import CreateDisputeModal from '@/components/modals/CreateDisputeModal';
 import WriteReviewModal,{ ReviewTargetJob } from '@/components/modals/WriteReviewModal';
 import { FadeUp } from '@/animations';
 import {
   arrowLeftBold,
   checkCircleBold,
-  infoCircleBold,
   menuBold,
   packageBold,
   sendBold,
@@ -72,6 +74,7 @@ export default function RepairDetailScreen({ navigation, route }: any) {
   const [disputeModalVisible, setDisputeModalVisible] = useState(false);
   const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
   const disputeBusy = useRef(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const reviewBusy = useRef(false);
   const [openDisputeId, setOpenDisputeId] = useState<string | null>(null);
   const [alertState, setAlertState] = useState<{
@@ -221,17 +224,9 @@ export default function RepairDetailScreen({ navigation, route }: any) {
     }
   };
 
-  // Show web checkout guidance when customer taps Accept Offer
+  // Accepting an offer = paying for it on the secure Iyzico page; the booking is made by the server
   const handleAcceptOffer = (offer: NormalizedOffer) => {
-    setAlertState({
-      visible: true,
-      type: 'info',
-      title: i18n.t('customer.completeOnWebsite'),
-      message: i18n.t('customerMsg.acceptOfferWeb', {
-        amount: formatMoney(offer.finalTotal, offer.currency),
-        name: tx(offer.repairmanName),
-      }),
-    });
+    navigation.navigate('RepairCheckout', { jobId: String(job?.id || jobId), offerId: String(offer.id) });
   };
 
   const toggleOfferDesc = (id: string) => {
@@ -252,42 +247,18 @@ export default function RepairDetailScreen({ navigation, route }: any) {
       (job as any)?.review,
   );
 
-  const isDelivered =
-    job?.booking?.status === 'delivered' ||
-    job?.status === 'delivered';
-
-  const isCompletedWaitingDelivery =
-    (job?.booking?.status === 'completed' || job?.status === 'completed') &&
-    job?.booking?.status !== 'delivered' &&
-    job?.status !== 'delivered';
-
-  // Backend reviewController strictly requires booking.status === 'delivered'
-  const canReview = Boolean(
-    (job?.booking || (job as any)?.bookingId) &&
-      (job?.booking?.status === 'delivered' || job?.status === 'delivered' || job?.booking?.status === 'closed') &&
-      !hasDispute &&
-      !isReviewed,
-  );
-
-  const DISPUTABLE_STATUSES = [
-    'confirmed',
-    'repairman_notified',
-    'scheduled',
-    'in_progress',
-    'parts_needed',
-    'pending_approval',
-    'quality_check',
-    'completed',
-    'delivered',
-  ];
+  const dispute = job?.dispute;
+  const hasOpenDispute = disputeState(job?.booking, dispute).open;
+  const showClose = canClose(job?.booking, dispute);
+  const showReview = canReview(job?.booking, dispute, isReviewed);
   const disputeBookingId = String(job?.booking?._id || job?.booking?.id || '');
-  const canReportProblem = Boolean(
-    disputeBookingId &&
-      !hasDispute &&
-      DISPUTABLE_STATUSES.includes(String(job?.booking?.status || job?.status)),
-  );
+  const canReportProblem = Boolean(disputeBookingId) && canReport(job?.booking, dispute);
 
-  const handleSubmitDispute = async (data: { category: string; description: string }) => {
+  const handleSubmitDispute = async (data: {
+    category: string;
+    description: string;
+    photos?: { uri: string; type: string; name: string }[];
+  }) => {
     if (disputeBusy.current) return;
     disputeBusy.current = true;
     try {
@@ -657,6 +628,9 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                           job.status === 'delivered' ||
                           job.status === 'closed';
                         const isStartingChat = startingChatId === offer.repairmanId;
+                        // the server only takes payment for a pending offer on an open job
+                        const canAccept =
+                          !isAccepted && offer.status === 'pending' && ['open', 'offers_received'].includes(String(job.status));
                         const isExpanded = Boolean(expandedOfferDesc[offer.id]);
 
                         return (
@@ -899,8 +873,8 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                               textStyle={{ fontSize: 13, fontFamily: fonts.bold }}
                             />
 
-                            {/* Accept Offer Guidance */}
-                            {!isAccepted && (
+                            {/* Accept and pay */}
+                            {canAccept && (
                               <Button
                                 title={i18n.t('customer.acceptOffer')}
                                 size="sm"
@@ -928,8 +902,8 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                             )}
                           </View>
 
-                          {/* Secure Web Payment / Checkout Notice */}
-                          {!isAccepted && (
+                          {/* Secure payment notice */}
+                          {canAccept && (
                             <View
                               style={[
                                 styles.secureNoticeBox,
@@ -1405,12 +1379,14 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Icon source={shieldBold} size={18} color="#b45309" />
                         <Text style={[styles.bookingDisputeTitle, { color: '#b45309' }]}>
-                          {t('customer.caseUnderDisputeMediation')}
+                          {hasOpenDispute ? t('customer.caseUnderDisputeMediation') : statusLabel(dispute?.status || 'disputed')}
                         </Text>
                       </View>
-                      <Text style={[styles.bookingDisputeDesc, { color: '#92400e' }]}>
-                        {t('customer.paymentIsHeldSecurelyIn')}
-                      </Text>
+                      {hasOpenDispute ? (
+                        <Text style={[styles.bookingDisputeDesc, { color: '#92400e' }]}>
+                          {t('customer.paymentIsHeldSecurelyIn')}
+                        </Text>
+                      ) : null}
                       <Button
                         title={t('customer.viewDisputeDetails')}
                         size="sm"
@@ -1430,34 +1406,38 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                     </View>
                   )}
 
-                  {/* Delivery Handover Notice when repair completed but not yet marked delivered */}
-                  {isCompletedWaitingDelivery && !isDelivered && !hasDispute && (
-                    <View
-                      style={[
-                        styles.deliveryNoticeBox,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      ]}>
-                      <Icon source={infoCircleBold} size={16} color={colors.primary} />
-                      <Text style={[styles.deliveryNoticeText, { color: colors.textMuted }]}>
-                        {t('customer.repairCompletedByTechnicianReview')}
-                      </Text>
-                    </View>
-                  )}
-
-                  {/* Device Delivered: Customer Close Job Banner */}
-                  {isDelivered && job?.booking?.status !== 'closed' && (
-                    <View
-                      style={[
-                        styles.deliveryNoticeBox,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 12 },
-                      ]}>
+                  {/* Parts supplied by the admin */}
+                  {job.partsOrder ? (
+                    <View style={[styles.deliveryNoticeBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 12 }]}>
                       <View style={{ flex: 1, gap: 4 }}>
                         <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 0, fontSize: 13 }]}>
-                          {t('customer.deviceDelivered')}
+                          {`${t('flow.job.partsTitle')} · ${statusLabel(job.partsOrder.status)}`}
+                        </Text>
+                        <Text style={[styles.deliveryNoticeText, { color: colors.textMuted }]}>
+                          {job.partsOrder.parts.join(', ')}
+                        </Text>
+                        <Text style={[styles.deliveryNoticeText, { color: colors.textMuted }]}>
+                          {t(job.partsOrder.receivedByRepairman ? 'flow.job.partsReceived' : 'flow.job.partsWaiting')}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Completed or delivered: the customer confirms and the repairman is paid */}
+                  {showClose && (
+                    <View style={[styles.deliveryNoticeBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, marginTop: 12 }]}>
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={[styles.sectionTitle, { color: colors.text, marginTop: 0, fontSize: 13 }]}>
+                          {t('flow.job.confirmTitle')}
                         </Text>
                         <Text style={[styles.deliveryNoticeText, { color: colors.textMuted }]}>
                           {t('customer.pleaseInspectYourDeviceIf')}
                         </Text>
+                        {job.booking?.autoReleaseAt ? (
+                          <Text style={[styles.deliveryNoticeText, { color: colors.textMuted }]}>
+                            {t('flow.job.autoClose', { date: formatDateTime(job.booking.autoReleaseAt) })}
+                          </Text>
+                        ) : null}
                       </View>
                       <Button
                         title={isClosingJob ? t('customer.closing') : t('customer.closeJob')}
@@ -1465,7 +1445,7 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                         variant="soft"
                         loading={isClosingJob}
                         disabled={isClosingJob}
-                        onPress={handleCloseJob}
+                        onPress={() => setConfirmClose(true)}
                         style={{ alignSelf: 'center', minWidth: 90 }}
                         contentStyle={{ paddingHorizontal: 10 }}
                         textStyle={{ fontSize: 13 }}
@@ -1489,7 +1469,7 @@ export default function RepairDetailScreen({ navigation, route }: any) {
                   )}
 
                   {/* Action: Write Review */}
-                  {canReview && (
+                  {showReview && (
                     <View style={styles.bookingActionsRow}>
                       <Button
                         title={t('reviewModal.title')}
@@ -1535,6 +1515,17 @@ export default function RepairDetailScreen({ navigation, route }: any) {
         buttonText={t('common.okay')}
         onButtonPress={dismissAlert}
         onClose={dismissAlert}
+      />
+
+      <ConfirmModal
+        visible={confirmClose}
+        title={t('flow.job.confirmTitle')}
+        message={t('flow.job.confirmBody')}
+        onConfirm={() => {
+          setConfirmClose(false);
+          handleCloseJob();
+        }}
+        onCancel={() => setConfirmClose(false)}
       />
 
       <CreateDisputeModal

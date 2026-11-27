@@ -62,6 +62,9 @@ export default function DisputeCard({
       <Text style={[styles.title, { color: colors.text }]}>
         {categoryLabel(dispute.category)}
       </Text>
+      {dispute.needsMyReply ? (
+        <Text style={[styles.meta, { color: colors.error }]}>{i18n.t('flow.dispute.needsReply')}</Text>
+      ) : null}
       <Text
         style={[styles.desc, { color: colors.textMuted }]}
         numberOfLines={2}

@@ -4,6 +4,7 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,19 +15,19 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import AlertModal, { AlertModalType } from '@/components/AlertModal';
-import Button from '@/components/Button';
+import ConfirmModal from '@/components/ConfirmModal';
 import CtiLoader from '@/components/CtiLoader';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import Squeeze from '@/components/Squeeze';
 import { arrowLeftBold, checkCircleBold, sendBold } from '@/assets/icons';
 import i18n from '@/i18n';
-import { upper } from '@/i18n/locale';
 import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import {
   ChatMessageItem,
   ChatParticipant,
+  deleteChatMessage,
   fetchChatMessages,
   fetchQueryMessages,
   getCachedMessages,
@@ -38,7 +39,10 @@ import {
 } from '@/services/chatApi';
 import AuthService from '@/services/authService';
 import socketService from '@/services/socketService';
-import { formatMoney } from '@/utils/money';
+import MessageActions from '../components/MessageActions';
+import MessageContent from '../components/MessageContent';
+import QuotationCard from '../components/QuotationCard';
+import { confirmsLocal } from '../utils/chatRules';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { ErrorState } from '@/components/states';
 import { getLocaleTag } from '@/i18n/locale';
@@ -85,112 +89,44 @@ function toMessageItem(msg: any, id: string): ChatMessageItem {
     quotationId: msg.quotationId,
     quotationData: msg.quotationData,
     isRead: true,
+    clientId: msg.clientId,
+    thumbnailUrl: msg.thumbnailUrl,
+    duration: msg.duration,
+    replyTo: msg.replyTo,
+    contactMasked: msg.contactMasked,
+    deletedForEveryone: msg.deletedForEveryone,
   };
-}
-
-function QuotationCard({
-  quotationData,
-  onRespond,
-  isResponding,
-}: {
-  quotationData: any;
-  onRespond?: (quotationId: string, action: 'accepted' | 'rejected') => void;
-  isResponding?: boolean;
-}) {
-  const { colors } = useTheme();
-  const { t } = useTranslation();
-  if (!quotationData) return null;
-
-  const total =
-    (quotationData.pricing?.serviceCharges || quotationData.serviceCharges || 0) +
-    (quotationData.pricing?.partsPrice || quotationData.partsPrice || 0);
-  const currency = quotationData.pricing?.currency || quotationData.currency || 'TRY';
-  const status = quotationData.status || 'pending';
-  const quotationId = quotationData.quotationId || quotationData._id;
-
-  const statusColor =
-    status === 'accepted' ? colors.success : status === 'rejected' ? colors.error : colors.primary;
-
-  return (
-    <View
-      style={[
-        styles.quotationCard,
-        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-      ]}>
-      <View style={styles.quotationHeader}>
-        <Text style={[styles.quotationTitle, { color: colors.text }]}>{t('chat.serviceQuotation')}</Text>
-        <View style={[styles.quotationStatusBadge, { backgroundColor: statusColor + '20' }]}>
-          <Text style={[styles.quotationStatusText, { color: statusColor }]}>
-            {upper(t(`chat.quoteStatus.${status}`, { defaultValue: status }))}
-          </Text>
-        </View>
-      </View>
-      <Text style={[styles.quotationDesc, { color: colors.textMuted }]}>
-        {quotationData.repairmanNotes || quotationData.description || t('chat.repairEstimate')}
-      </Text>
-      <View style={[styles.quotationDivider, { backgroundColor: colors.border }]} />
-      <View style={styles.quotationRow}>
-        <Text style={[styles.quotationLabel, { color: colors.textMuted }]}>{t('chat.estimatedTime')}</Text>
-        <Text style={[styles.quotationVal, { color: colors.text }]}>
-          {quotationData.serviceDetails?.estimatedDuration ||
-            quotationData.estimatedDuration ||
-            t('chat.defaultDuration')}
-        </Text>
-      </View>
-      <View style={styles.quotationRow}>
-        <Text style={[styles.quotationLabel, { color: colors.textMuted }]}>{t('customer.totalAmount')}:</Text>
-        <Text style={[styles.quotationPrice, { color: colors.primary }]}>
-          {formatMoney(total, currency)}
-        </Text>
-      </View>
-
-      {status === 'pending' && onRespond && quotationId && (
-        <View style={styles.quotationActions}>
-          <Button
-            title={t('chat.accept')}
-            size="sm"
-            variant="primary"
-            loading={isResponding}
-            disabled={isResponding}
-            onPress={() => onRespond(quotationId, 'accepted')}
-            style={styles.quotationActionBtn}
-          />
-          <Button
-            title={t('chat.decline')}
-            size="sm"
-            variant="outline"
-            disabled={isResponding}
-            onPress={() => onRespond(quotationId, 'rejected')}
-            style={styles.quotationActionBtn}
-          />
-        </View>
-      )}
-    </View>
-  );
 }
 
 function Bubble({
   message,
   participant,
   isMine,
-  onRespondQuotation,
+  onAcceptQuotation,
+  onDeclineQuotation,
   isRespondingQuotation,
   onRetry,
   onDiscard,
+  onLongPress,
+  onOpenFailed,
 }: {
   message: ChatMessageItem;
   participant: ChatParticipant | null;
   isMine: boolean;
-  onRespondQuotation?: (quotationId: string, action: 'accepted' | 'rejected') => void;
+  onAcceptQuotation?: (quotationId: string) => void;
+  onDeclineQuotation?: (quotationId: string) => void;
   isRespondingQuotation?: boolean;
   onRetry?: (id: string) => void;
   onDiscard?: (id: string) => void;
+  onLongPress?: () => void;
+  onOpenFailed: () => void;
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
 
   const bubble = (
-    <View
+    <Pressable
+      onLongPress={onLongPress}
       style={[
         styles.bubble,
         isMine
@@ -198,15 +134,19 @@ function Bubble({
           : { backgroundColor: colors.surface, borderColor: colors.border },
         isMine ? styles.bubbleMine : styles.bubbleTheirs,
       ]}>
-      {message.messageType === 'quotation' && message.quotationData ? (
+      {message.messageType === 'quotation' && message.quotationData && !message.deletedForEveryone ? (
         <QuotationCard
           quotationData={message.quotationData}
-          onRespond={onRespondQuotation}
+          onAccept={onAcceptQuotation}
+          onDecline={onDeclineQuotation}
           isResponding={isRespondingQuotation}
         />
       ) : (
-        <Text style={[styles.bubbleText, { color: colors.text }]}>{message.content}</Text>
+        <MessageContent message={message} onOpenFailed={onOpenFailed} onLongPress={onLongPress} />
       )}
+      {isMine && message.contactMasked && !message.deletedForEveryone ? (
+        <Text style={[styles.bubbleTime, { color: colors.textMuted }]}>{t('flow.chat.contactHidden')}</Text>
+      ) : null}
       <View style={styles.bubbleFooter}>
         {message.localStatus === 'sending' ? (
           <Text style={[styles.bubbleTime, { color: colors.textMuted }]}>{t('chat.sending')}</Text>
@@ -231,7 +171,7 @@ function Bubble({
           </TouchableOpacity>
         </View>
       )}
-    </View>
+    </Pressable>
   );
 
   const avatar = (
@@ -312,6 +252,9 @@ export default function ChatDetailScreen({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderError, setOlderError] = useState('');
   const [isRespondingQuotation, setIsRespondingQuotation] = useState(false);
+  const [declineId, setDeclineId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ChatMessageItem | null>(null);
+  const leftScreen = useRef(false);
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title: string;
@@ -330,7 +273,6 @@ export default function ChatDetailScreen({
   const messagesRef = useRef<ChatMessageItem[]>(messages);
   const draftRef = useRef('');
   const deliveringRef = useRef<Set<string>>(new Set());
-  const sendTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -338,11 +280,8 @@ export default function ChatDetailScreen({
 
   useEffect(() => {
     mountedRef.current = true;
-    const timers = sendTimersRef.current;
     return () => {
       mountedRef.current = false;
-      timers.forEach(timer => clearTimeout(timer));
-      timers.clear();
     };
   }, []);
 
@@ -392,12 +331,6 @@ export default function ChatDetailScreen({
     loadUser();
   }, []);
 
-  const clearSendTimer = useCallback((id: string) => {
-    const timer = sendTimersRef.current.get(id);
-    if (timer) clearTimeout(timer);
-    sendTimersRef.current.delete(id);
-  }, []);
-
   const patchMessage = useCallback(
     (id: string, patch: Partial<ChatMessageItem>, onlyIfStatus?: 'sending' | 'failed') => {
       if (!chatId) return;
@@ -411,6 +344,65 @@ export default function ChatDetailScreen({
     },
     [chatId],
   );
+
+  // The server saved my message: swap the local copy for the server's (which may have contacts hidden)
+  const settle = useCallback(
+    (tempId: string, saved: any) => {
+      if (!chatId) return;
+      const id = String(saved?.messageId || saved?._id || '');
+      if (id) processedMessageIdsRef.current.add(id);
+      setMessages(prev => {
+        const echoed = prev.some(m => m._id !== tempId && (m.messageId === id || m._id === id));
+        const next = echoed
+          ? prev.filter(m => m._id !== tempId)
+          : prev.map(m => {
+              if (m._id !== tempId) return m;
+              return id ? { ...toMessageItem(saved, id), isRead: false } : { ...m, localStatus: undefined };
+            });
+        setCachedMessages(chatId, next);
+        return next;
+      });
+    },
+    [chatId],
+  );
+
+  const sendFailed = useCallback(
+    (tempId: string, reason?: string) => {
+      patchMessage(tempId, { localStatus: 'failed' }, 'sending');
+      // the server says why (too fast, too long, chat closed)
+      if (reason) setAlertConfig({ visible: true, type: 'error', title: i18n.t('chat.notSent'), message: reason });
+    },
+    [patchMessage],
+  );
+
+  const removeMessage = useCallback(
+    (messageId: string, scope: 'me' | 'everyone') => {
+      if (!chatId) return;
+      const same = (m: ChatMessageItem) => m.messageId === messageId || m._id === messageId;
+      setMessages(prev => {
+        const next =
+          scope === 'me'
+            ? prev.filter(m => !same(m))
+            : prev.map(m => (same(m) ? { ...m, content: '', mediaUrl: null, replyTo: null, deletedForEveryone: true } : m));
+        setCachedMessages(chatId, next);
+        return next;
+      });
+    },
+    [chatId],
+  );
+
+  const handleDelete = async (scope: 'me' | 'everyone') => {
+    const target = selected;
+    setSelected(null);
+    if (!chatId || !target) return;
+    try {
+      const id = target.messageId || target._id;
+      await deleteChatMessage(chatId, id, scope);
+      removeMessage(id, scope);
+    } catch (err: any) {
+      setAlertConfig({ visible: true, type: 'error', title: i18n.t('flow.chat.deleteFailed'), message: err?.message || '' });
+    }
+  };
 
   // Put a loaded page into the screen. A silent refresh (after a reconnect) keeps the older
   // pages already loaded; messages not yet confirmed by the server are always kept.
@@ -432,15 +424,13 @@ export default function ChatDetailScreen({
           local =>
             !server.some(
               srv =>
-                srv.content === local.content &&
+                confirmsLocal(srv, local) &&
                 srv.senderType === role &&
                 new Date(srv.timestamp).getTime() >= new Date(local.timestamp).getTime() - 5000,
             ),
         )
         .map(m =>
-          m.localStatus === 'sending' &&
-          !deliveringRef.current.has(m._id) &&
-          !sendTimersRef.current.has(m._id)
+          m.localStatus === 'sending' && !deliveringRef.current.has(m._id)
             ? { ...m, localStatus: 'failed' as const }
             : m,
         );
@@ -448,8 +438,9 @@ export default function ChatDetailScreen({
       let base = server;
       if (silent) {
         const byId = new Map<string, ChatMessageItem>();
-        messagesRef.current.filter(m => !isLocalMessage(m)).forEach(m => byId.set(m._id, m));
-        server.forEach(m => byId.set(m._id, m));
+        // a live message and its saved copy share the messageId, not always the _id
+        messagesRef.current.filter(m => !isLocalMessage(m)).forEach(m => byId.set(m.messageId || m._id, m));
+        server.forEach(m => byId.set(m.messageId || m._id, m));
         base = Array.from(byId.values()).sort(
           (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
         );
@@ -559,12 +550,11 @@ export default function ChatDetailScreen({
         const isFromMe = (myId && sId === myId) || msg.senderType === role;
         const incoming = toMessageItem(msg, incomingId);
         const pendingIndex = isFromMe
-          ? prev.findIndex(m => isLocalMessage(m) && m.content === msg.content)
+          ? prev.findIndex(m => isLocalMessage(m) && confirmsLocal(msg, m))
           : -1;
 
         let updated: ChatMessageItem[];
         if (pendingIndex !== -1) {
-          clearSendTimer(prev[pendingIndex]._id);
           updated = [...prev];
           updated[pendingIndex] = incoming;
         } else {
@@ -584,7 +574,6 @@ export default function ChatDetailScreen({
       if (data?.type !== 'message_send_error') return;
       const sending = messagesRef.current.filter(m => m.localStatus === 'sending');
       if (sending.length > 0) {
-        sending.forEach(m => clearSendTimer(m._id));
         setMessages(prev => prev.map(m => (m.localStatus === 'sending' ? { ...m, localStatus: 'failed' } : m)));
         return;
       }
@@ -616,6 +605,14 @@ export default function ChatDetailScreen({
           ),
         );
       }
+    });
+
+    // Deleted by the other person (or on my other device), and quotation changes
+    const unsubDeleted = socketService.onMessageDeleted(data => {
+      if (data.chatId === chatId) removeMessage(data.messageId, data.scope || 'me');
+    });
+    const unsubQuote = socketService.onQuotationUpdated(data => {
+      if (!data.chatId || data.chatId === chatId) loadHistory(true);
     });
 
     // Listen for typing events
@@ -650,12 +647,30 @@ export default function ChatDetailScreen({
       unsubChatError();
       unsubReconnect();
       unsubRead();
+      unsubDeleted();
+      unsubQuote();
       unsubTypingStart();
       unsubTypingStop();
       unsubOnline();
       unsubOffline();
     };
-  }, [chatId, role, loadHistory, clearSendTimer]);
+  }, [chatId, role, loadHistory, removeMessage]);
+
+  // Back from the checkout screen: show the quotation as it is now
+  useEffect(() => {
+    const offBlur = navigation.addListener?.('blur', () => {
+      leftScreen.current = true;
+    });
+    const offFocus = navigation.addListener?.('focus', () => {
+      if (!leftScreen.current) return;
+      leftScreen.current = false;
+      loadHistory(true);
+    });
+    return () => {
+      offBlur?.();
+      offFocus?.();
+    };
+  }, [navigation, loadHistory]);
 
   // Initial scroll to bottom once messages are rendered
   useEffect(() => {
@@ -682,7 +697,7 @@ export default function ChatDetailScreen({
 
   // Sends (or re-sends) one message that already sits in the list as a local copy
   const deliver = useCallback(
-    async (tempId: string, text: string) => {
+    async (tempId: string, text: string, retry = false) => {
       if (!chatId || deliveringRef.current.has(tempId)) return;
       deliveringRef.current.add(tempId);
       patchMessage(tempId, { localStatus: 'sending' });
@@ -694,39 +709,28 @@ export default function ChatDetailScreen({
         }
 
         if (socketService.isConnected()) {
-          socketService.sendChatMessage({ chatId, content: text, messageType: 'text' });
-          // the server echoes the message back; no echo in time means it was not sent
-          clearSendTimer(tempId);
-          sendTimersRef.current.set(
-            tempId,
-            setTimeout(() => {
-              sendTimersRef.current.delete(tempId);
-              if (mountedRef.current) patchMessage(tempId, { localStatus: 'failed' }, 'sending');
-            }, SEND_TIMEOUT_MS),
+          const reply = await socketService.sendChatMessageWithAck(
+            { chatId, content: text, clientId: tempId, retry },
+            SEND_TIMEOUT_MS,
           );
+          if (!mountedRef.current) return;
+          if (reply.ok) settle(tempId, reply.message);
+          else sendFailed(tempId, reply.error);
           return;
         }
 
         // Fallback to HTTP only when socket is not connected
-        const res = await sendChatMessageHttp(chatId, { content: text });
+        const res = await sendChatMessageHttp(chatId, { content: text, clientId: tempId });
         if (!mountedRef.current) return;
-        if (res.success) {
-          const serverId = res.message?._id || res.message?.messageId;
-          if (serverId) processedMessageIdsRef.current.add(serverId);
-          patchMessage(
-            tempId,
-            serverId ? { _id: serverId, messageId: serverId, localStatus: undefined } : { localStatus: undefined },
-          );
-        } else {
-          patchMessage(tempId, { localStatus: 'failed' });
-        }
+        if (res.success) settle(tempId, res.message);
+        else sendFailed(tempId, res.error);
       } catch {
         if (mountedRef.current) patchMessage(tempId, { localStatus: 'failed' });
       } finally {
         deliveringRef.current.delete(tempId);
       }
     },
-    [chatId, isSellerQuery, queryId, patchMessage, clearSendTimer],
+    [chatId, isSellerQuery, queryId, patchMessage, settle, sendFailed],
   );
 
   const send = () => {
@@ -763,12 +767,11 @@ export default function ChatDetailScreen({
 
   const retryMessage = (id: string) => {
     const m = messagesRef.current.find(x => x._id === id);
-    if (m && m.localStatus === 'failed') deliver(id, m.content);
+    if (m && m.localStatus === 'failed') deliver(id, m.content, true);
   };
 
   const discardMessage = (id: string) => {
     if (!chatId) return;
-    clearSendTimer(id);
     setMessages(prev => {
       const next = prev.filter(m => m._id !== id);
       setCachedMessages(chatId, next);
@@ -782,28 +785,29 @@ export default function ChatDetailScreen({
     }
   };
 
-  const handleRespondQuotation = async (quotationId: string, action: 'accepted' | 'rejected') => {
+  // Accepting a quotation = paying it; the server books it after Iyzico confirms the payment
+  const handleAcceptQuotation = (quotationId: string) => navigation.navigate('RepairCheckout', { quotationId });
+
+  const handleDeclineQuotation = async () => {
+    const quotationId = declineId;
+    setDeclineId(null);
     if (!quotationId || isRespondingQuotation) return;
     setIsRespondingQuotation(true);
     try {
-      const res = await respondToQuotation(quotationId, action);
+      const res = await respondToQuotation(quotationId, 'rejected');
       setMessages(prev =>
         prev.map(m => {
           const id = m.quotationData?.quotationId || m.quotationData?._id;
           return id === quotationId
-            ? { ...m, quotationData: { ...m.quotationData, status: action } }
+            ? { ...m, quotationData: { ...m.quotationData, status: 'rejected' } }
             : m;
         }),
       );
       setAlertConfig({
         visible: true,
-        title: action === 'accepted' ? i18n.t('chat.quoteAccepted') : i18n.t('chat.quoteDeclined'),
-        message:
-          res?.message ||
-          (action === 'accepted'
-            ? i18n.t('chat.acceptedBody')
-            : i18n.t('chat.declinedBody')),
-        type: action === 'accepted' ? 'success' : 'info',
+        title: i18n.t('chat.quoteDeclined'),
+        message: res?.message || i18n.t('chat.declinedBody'),
+        type: 'info',
       });
     } catch (err: any) {
       setAlertConfig({
@@ -940,7 +944,16 @@ export default function ChatDetailScreen({
                     message={message}
                     participant={participant}
                     isMine={isMine}
-                    onRespondQuotation={isCustomer ? handleRespondQuotation : undefined}
+                    onAcceptQuotation={isCustomer ? handleAcceptQuotation : undefined}
+                    onDeclineQuotation={isCustomer ? setDeclineId : undefined}
+                    onLongPress={
+                      isSellerQuery || message.localStatus || message.deletedForEveryone
+                        ? undefined
+                        : () => setSelected(message)
+                    }
+                    onOpenFailed={() =>
+                      setAlertConfig({ visible: true, type: 'error', title: i18n.t('flow.chat.openFailed'), message: '' })
+                    }
                     isRespondingQuotation={isRespondingQuotation}
                     onRetry={retryMessage}
                     onDiscard={discardMessage}
@@ -983,6 +996,22 @@ export default function ChatDetailScreen({
           </View>
         </Squeeze>
       </View>
+
+      <MessageActions
+        visible={Boolean(selected)}
+        canDeleteForEveryone={Boolean(selected && isMessageFromMe(selected) && selected.messageType !== 'quotation')}
+        onDelete={handleDelete}
+        onClose={() => setSelected(null)}
+      />
+
+      <ConfirmModal
+        visible={Boolean(declineId)}
+        title={t('flow.quote.declineTitle')}
+        message={t('flow.quote.declineBody')}
+        confirmText={t('chat.decline')}
+        onConfirm={handleDeclineQuotation}
+        onCancel={() => setDeclineId(null)}
+      />
 
       <AlertModal
         visible={alertConfig.visible}
@@ -1044,7 +1073,6 @@ const styles = StyleSheet.create({
   },
   bubbleTheirs: { borderTopLeftRadius: 4 },
   bubbleMine: { borderTopRightRadius: 4 },
-  bubbleText: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 21 },
   bubbleFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1060,20 +1088,6 @@ const styles = StyleSheet.create({
 
   emptyWrap: { paddingVertical: 80, alignItems: 'center', paddingHorizontal: 30 },
   emptyPrompt: { fontFamily: fonts.regular, fontSize: 13, textAlign: 'center', lineHeight: 20 },
-
-  quotationCard: { borderRadius: 12, borderWidth: 1, padding: 12, gap: 8, minWidth: 200 },
-  quotationHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  quotationTitle: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 13 },
-  quotationStatusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
-  quotationStatusText: { fontFamily: fonts.bold, fontSize: 10 },
-  quotationDesc: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 17 },
-  quotationDivider: { height: 1, width: '100%' },
-  quotationRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  quotationLabel: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12 },
-  quotationVal: { fontFamily: fonts.medium, fontSize: 12 },
-  quotationActions: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  quotationActionBtn: { flex: 1 },
-  quotationPrice: { fontFamily: fonts.bold, fontSize: 14 },
 
   inputRow: {
     flexDirection: 'row',

@@ -7,6 +7,7 @@ import { SellerProfile, SellerProfilePayload, updateSellerProfileApi } from '../
 import EditModalShell, { useNotice } from './EditModalShell';
 import { Field, PickerField } from './FormParts';
 import { useTranslation } from 'react-i18next';
+import { isTurkishPhone } from '@/utils/turkey';
 import i18n from '@/i18n';
 
 interface Props {
@@ -93,7 +94,7 @@ export default function StoreInfoModal({ visible, seller, onClose, onSaved }: Pr
 
     if (!next.fullName) return show('warning', i18n.t('sellerMsg.profileMsg.fullNameNeeded'), i18n.t('sellerMsg.profileMsg.fullNameBody'));
     if (!next.businessName) return show('warning', i18n.t('sellerMsg.profileMsg.storeNameNeeded'), i18n.t('sellerMsg.profileMsg.storeNameBody'));
-    if (next.phoneNumber.length < 7) return show('warning', i18n.t('sellerMsg.profileMsg.invalidPhone'), i18n.t('sellerMsg.profileMsg.invalidPhoneBody'));
+    if (next.phoneNumber !== cleanPhone(seller.phoneNumber || '') && !isTurkishPhone(next.phoneNumber)) return show('warning', i18n.t('sellerMsg.profileMsg.invalidPhone'), i18n.t('sellerMsg.profileMsg.invalidPhoneBody'));
     if (!next.storeAddress) return show('warning', i18n.t('sellerMsg.profileMsg.addressNeeded'), i18n.t('sellerMsg.profileMsg.addressBody'));
     if (country && country._id !== seller.country?._id && !state) {
       return show('warning', i18n.t('sellerMsg.profileMsg.stateNeeded'), i18n.t('sellerMsg.profileMsg.stateBody'));
@@ -189,8 +190,8 @@ export default function StoreInfoModal({ visible, seller, onClose, onSaved }: Pr
         emptyText={t('sellerAuto.noCitiesFound')}
         onSelect={setCity}
       />
-      <Field label={t('sellerAuto.zipPostalCode')} icon={tagBold} value={zip} onChangeText={setZip} placeholder={t('sellerAuto.postalCode')} maxLength={12} />
-      <Field label={t('sellerAuto.storeDescription')} icon={fileBold} value={description} onChangeText={setDescription} placeholder={t('sellerAuto.describeYourStore')} multiline maxLength={1000} />
+      <Field label={t('sellerAuto.zipPostalCode')} icon={tagBold} value={zip} onChangeText={setZip} placeholder={t('sellerAuto.postalCode')} maxLength={5} keyboardType="number-pad" />
+      <Field label={t('sellerAuto.storeDescription')} icon={fileBold} value={description} onChangeText={setDescription} placeholder={t('sellerAuto.describeYourStore')} multiline maxLength={700} />
     </EditModalShell>
   );
 }

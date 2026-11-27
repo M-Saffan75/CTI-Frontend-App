@@ -310,7 +310,6 @@ const repairmanAuto: typeof enCustomerAuto = {
     explainHowYouWillApproach: 'Bu onarıma nasıl yaklaşacağınızı ve neden bu iş için doğru kişi olduğunuzu açıklayın...',
     pricingDetails: 'Fiyat Ayrıntıları',
     baseServicePrice: 'Temel Hizmet Fiyatı',
-    partsCostOptional: 'Parça bedeli (isteğe bağlı)',
     timelineAndWarranty: 'Süre ve Garanti',
     estimatedTime2: 'Tahmini Süre',
     canStartBy: 'Başlayabileceği tarih',

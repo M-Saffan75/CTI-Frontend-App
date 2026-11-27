@@ -59,7 +59,7 @@ const profile: typeof enProfile = {
       invalidName: 'Geçersiz Ad',
       invalidNameBody: 'Ad soyad 2 ile 50 karakter arasında olmalıdır.',
       invalidPhone: 'Geçersiz Telefon',
-      invalidPhoneBody: 'Lütfen geçerli bir telefon numarası girin.',
+      invalidPhoneBody: 'Türkiye cep telefonu numarası girin, örn. +90 555 123 45 67.',
       noChanges: 'Değişiklik Yok',
       noChangesBody: 'Profilinizde herhangi bir değişiklik yapılmadı.',
       updatedFallback: 'Profil başarıyla güncellendi!',

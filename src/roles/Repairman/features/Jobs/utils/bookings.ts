@@ -19,6 +19,7 @@ export const JOB_TABS: {
     key: 'active',
     get label() { return i18n.t('repairman.active'); },
     statuses: [
+      'pending',
       'confirmed',
       'repairman_notified',
       'scheduled',

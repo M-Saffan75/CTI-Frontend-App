@@ -255,7 +255,14 @@ export default function OrdersScreen({ navigation }: any) {
   const mapReturn = (ret: any, idx: number) => ({
     id: ret._id || 'ret-' + idx,
     returnId: ret._id ? '#' + String(ret._id).slice(-6).toUpperCase() : '',
-    device: ret.items?.[0]?.productId?.title || ret.orderId?.items?.[0]?.productId?.title || '',
+    // a return lists the units being sent back; older ones only carry the order
+    device:
+      (ret.items || [])
+        .map((item: any) => item?.name || item?.productId?.title)
+        .filter(Boolean)
+        .join(', ') ||
+      ret.orderId?.items?.[0]?.productId?.title ||
+      '',
     orderNo: ret.orderId?.orderNo || ret.orderId?.orderId || ret.orderNo || '',
     amount: Number(ret.refundAmount || ret.amount || 0),
     date: ret.createdAt ? formatDate(ret.createdAt) : '',

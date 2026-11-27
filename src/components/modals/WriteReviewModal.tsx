@@ -72,7 +72,7 @@ export default function WriteReviewModal({
       job?.repairmanId &&
       rating >= 1 &&
       rating <= 5 &&
-      reviewText.trim().length > 0 &&
+      reviewText.trim().length >= 5 && // backend: 5 to 1000 characters
       !isSubmitting,
   );
 
@@ -216,6 +216,7 @@ export default function WriteReviewModal({
                 ]}
               />
               <Text style={[styles.counter, { color: colors.textMuted }]}>
+                {reviewText.trim().length < 5 ? `${t('flow.review.length')}  ` : ''}
                 {reviewText.length}/500
               </Text>
             </ScrollView>

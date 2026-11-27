@@ -127,7 +127,7 @@ const sellerMsg = {
       storeNameNeeded: 'Store name needed',
       storeNameBody: 'Please enter your business or store name.',
       invalidPhone: 'Invalid phone',
-      invalidPhoneBody: 'Please provide a valid phone number.',
+      invalidPhoneBody: 'Enter a Turkish phone number, e.g. +90 555 123 45 67.',
       addressNeeded: 'Address needed',
       addressBody: 'Please enter your store address.',
       stateNeeded: 'State needed',

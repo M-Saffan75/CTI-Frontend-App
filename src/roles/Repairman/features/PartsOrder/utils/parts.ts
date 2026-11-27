@@ -49,10 +49,10 @@ export function paymentTone(status?: string): Tone {
   return 'primary';
 }
 
-// The parts can be marked as received once the order is delivered and was not marked before
+// The parts can be marked as received once they are delivered or ready for pickup, and only once
 export const canMarkReceived = (
   order: Pick<PartsOrder, 'orderStatus' | 'isReceived'>,
-) => order.orderStatus === 'delivered' && !order.isReceived;
+) => ['delivered', 'ready-for-pickup'].includes(String(order.orderStatus)) && !order.isReceived;
 
 export function formatAddress(address?: {
   street?: string;

@@ -922,6 +922,13 @@ export default function JobsScreen({ navigation }: any) {
           fullWidth
           onPress={handleOpenNewJobRequestModal}
         />
+        <Button
+          title={t('settings.menu.bookService')}
+          size="md"
+          variant="outline"
+          fullWidth
+          onPress={() => navigation.navigate('ServiceBrowse')}
+        />
       </View>
     )}
   </ScrollView>
@@ -1194,6 +1201,7 @@ const styles = StyleSheet.create({
   submittedRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   submittedText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 12 },
   bottomPostJobWrap: {
+    gap: 10,
     marginTop: 20,
     marginBottom: 8,
   },

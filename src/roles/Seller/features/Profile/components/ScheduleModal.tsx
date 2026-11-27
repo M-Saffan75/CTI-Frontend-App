@@ -10,6 +10,7 @@ import EditModalShell, { useNotice } from './EditModalShell';
 import { Field } from './FormParts';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
+import { to12, to24 } from '../utils/hours';
 import { weekdayLongName } from '@/utils/dateFormat';
 
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -35,8 +36,8 @@ export default function ScheduleModal({ visible, seller, onClose, onSaved }: Pro
   useEffect(() => {
     if (!visible) return;
     setDays(seller.workingDays || []);
-    setStart(seller.workingHours?.start || '');
-    setEnd(seller.workingHours?.end || '');
+    setStart(to24(seller.workingHours?.start));
+    setEnd(to24(seller.workingHours?.end));
   }, [visible, seller]);
 
   const toggle = (day: string) =>
@@ -54,11 +55,15 @@ export default function ScheduleModal({ visible, seller, onClose, onSaved }: Pro
       return show('warning', i18n.t('sellerMsg.profileMsg.bothTimes'), i18n.t('sellerMsg.profileMsg.bothTimesBody'));
     }
 
+    if (from && to && to <= from) {
+      return show('warning', i18n.t('sellerMsg.profileMsg.invalidTime'), i18n.t('flow.hoursOrder'));
+    }
+
     const originalDays = seller.workingDays || [];
     const daysChanged =
       days.length !== originalDays.length || days.some(day => !originalDays.includes(day));
     const hoursChanged =
-      from !== (seller.workingHours?.start || '') || to !== (seller.workingHours?.end || '');
+      from !== to24(seller.workingHours?.start) || to !== to24(seller.workingHours?.end);
 
     if (!daysChanged && !hoursChanged) {
       return show('info', i18n.t('sellerMsg.profileMsg.noChanges'), i18n.t('sellerMsg.profileMsg.noChangesSchedule'));
@@ -68,7 +73,7 @@ export default function ScheduleModal({ visible, seller, onClose, onSaved }: Pro
     try {
       const message = await updateSellerProfileApi({
         ...(daysChanged ? { workingDays: DAYS.filter(day => days.includes(day)) } : {}),
-        ...(hoursChanged ? { workingHours: { start: from, end: to } } : {}),
+        ...(hoursChanged ? { workingHours: { start: to12(from), end: to12(to) } } : {}),
       });
       onSaved();
       show('success', 'Success', message || i18n.t('sellerAuto.workingScheduleUpdatedSuccessfully'));

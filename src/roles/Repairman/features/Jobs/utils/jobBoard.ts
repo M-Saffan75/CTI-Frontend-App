@@ -35,7 +35,7 @@ export interface ProposalAccess {
 }
 
 // The proposal button is shown only when the backend will accept the offer (POST /repairman/offers/jobs/:id/offer):
-// the job is open or has offers, it has not expired, it is not full, and this repairman has no offer on it yet.
+// the job is open or has offers, it has not expired, and this repairman has no offer on it yet.
 // info is null when GET /repairman/offers/jobs/:id answered 404 (the job no longer takes offers).
 export function getProposalAccess(job: BoardJob, info: JobOfferInfo | null): ProposalAccess {
   if (!info) return { allowed: false, reason: i18n.t('repairmanMsg.proposal.closed') };
@@ -44,9 +44,6 @@ export function getProposalAccess(job: BoardJob, info: JobOfferInfo | null): Pro
   }
   if (!job.expiresAt || isExpired(job)) {
     return { allowed: false, reason: i18n.t('repairmanMsg.proposal.expired') };
-  }
-  if (info.competition.totalOffers >= (job.maxOffers ?? 10)) {
-    return { allowed: false, reason: i18n.t('repairmanMsg.proposal.full') };
   }
   if (!info.repairmanStatus.canSubmitOffer) {
     return { allowed: false, reason: i18n.t('repairmanMsg.proposal.notAllowed') };

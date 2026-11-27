@@ -751,7 +751,11 @@ export default function DisputeDetailScreen({ navigation, route }: any) {
                           </Text>
                           {Boolean(dispute.resolution.resolutionType || dispute.resolution.decision) && (
                             <Text style={[styles.resolutionText, { color: '#047857' }]}>
-                              {t('customerMsg.decision', { value: dispute.resolution.resolutionType || dispute.resolution.decision })}
+                              {t('customerMsg.decision', {
+                                value: i18n.t(`repairmanMsg.resolution.${dispute.resolution.resolutionType}`, {
+                                  defaultValue: dispute.resolution.resolutionType || dispute.resolution.decision,
+                                }),
+                              })}
                             </Text>
                           )}
                           {Boolean(dispute.resolution.refundAmount) && (
@@ -854,7 +858,10 @@ export default function DisputeDetailScreen({ navigation, route }: any) {
                       )}
 
                       {/* Reply Input Box */}
-                      {dispute.status !== 'resolved' && dispute.status !== 'closed' && (
+                      {dispute.status === 'resolving' ? (
+                        <Text style={[styles.emptyChatText, { color: colors.textMuted }]}>{t('flow.dispute.processing')}</Text>
+                      ) : null}
+                      {!['resolving', 'resolved', 'closed'].includes(dispute.status) && (
                         <View style={[styles.replyInputWrap, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}>
                           <TextInput
                             value={replyMessage}

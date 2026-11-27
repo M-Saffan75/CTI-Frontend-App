@@ -36,7 +36,7 @@ const common = {
     nameRequired: 'Name is required',
     nameFull: 'Enter your full name',
     phoneRequired: 'Phone number is required',
-    phoneInvalid: 'Enter a valid phone number',
+    phoneInvalid: 'Enter a Turkish mobile number, e.g. +90 555 123 45 67',
     emailRequired: 'Email is required',
     emailInvalid: 'Enter a valid email',
     emailOrPhoneRequired: 'Email or phone is required',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -8,6 +9,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+import { launchImageLibrary } from 'react-native-image-picker';
 
 import Icon from '@/components/Icon';
 import Button from '@/components/Button';
@@ -39,10 +42,21 @@ export const REPAIRMAN_DISPUTE_CATEGORIES = [
   { value: 'other', label: 'dispute.categories.other' },
 ];
 
+// backend limits (disputeController.createDispute)
+const MIN_TEXT = 10;
+const MAX_TEXT = 500;
+const MAX_PHOTOS = 5;
+
+export interface DisputePhoto {
+  uri: string;
+  type: string;
+  name: string;
+}
+
 export interface CreateDisputeModalProps {
   visible: boolean;
   onClose: () => void;
-  onSubmit: (data: { category: string; description: string }) => Promise<void> | void;
+  onSubmit: (data: { category: string; description: string; photos: DisputePhoto[] }) => Promise<void> | void;
   role?: 'customer' | 'repairman';
   isSubmitting?: boolean;
 }
@@ -59,6 +73,25 @@ export default function CreateDisputeModal({
   const [category, setCategory] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [photos, setPhotos] = useState<DisputePhoto[]>([]);
+
+  const addPhotos = async () => {
+    const result = await launchImageLibrary({
+      mediaType: 'photo',
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.7,
+      maxWidth: 1600,
+      maxHeight: 1600,
+    });
+    const picked = (result.assets || [])
+      .filter(asset => asset.uri)
+      .map((asset, i) => ({
+        uri: String(asset.uri),
+        type: asset.type || 'image/jpeg',
+        name: asset.fileName || `evidence-${Date.now()}-${i}.jpg`,
+      }));
+    setPhotos(prev => [...prev, ...picked].slice(0, MAX_PHOTOS));
+  };
 
   const categories =
     role === 'repairman' ? REPAIRMAN_DISPUTE_CATEGORIES : CUSTOMER_DISPUTE_CATEGORIES;
@@ -67,6 +100,7 @@ export default function CreateDisputeModal({
     setCategory('');
     setDescription('');
     setShowCategoryDropdown(false);
+    setPhotos([]);
   };
 
   const handleClose = () => {
@@ -78,11 +112,11 @@ export default function CreateDisputeModal({
   const selectedCategoryLabel =
     categories.find(c => c.value === category)?.label || 'dispute.selectCategory';
 
-  const canSubmit = Boolean(category && description.trim().length >= 5 && !isSubmitting);
+  const canSubmit = Boolean(category && description.trim().length >= MIN_TEXT && !isSubmitting);
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
-    await onSubmit({ category, description: description.trim() });
+    await onSubmit({ category, description: description.trim(), photos });
   };
 
   return (
@@ -170,7 +204,7 @@ export default function CreateDisputeModal({
                 placeholder={t('dispute.placeholder')}
                 placeholderTextColor={colors.textMuted}
                 multiline
-                maxLength={500}
+                maxLength={MAX_TEXT}
                 editable={!isSubmitting}
                 style={[
                   styles.textarea,
@@ -182,8 +216,35 @@ export default function CreateDisputeModal({
                 ]}
               />
               <Text style={[styles.counter, { color: colors.textMuted }]}>
-                {description.length}/500
+                {description.length}/{MAX_TEXT}
               </Text>
+              {description.trim().length < MIN_TEXT ? (
+                <Text style={[styles.noticeLine, { color: colors.textMuted }]}>
+                  {t('flow.dispute.length', { min: MIN_TEXT, max: MAX_TEXT })}
+                </Text>
+              ) : null}
+
+              <Text style={[styles.label, { color: colors.text }]}>{t('flow.dispute.photos', { max: MAX_PHOTOS })}</Text>
+              <View style={styles.photos}>
+                {photos.map(photo => (
+                  <Pressable
+                    key={photo.uri}
+                    disabled={isSubmitting}
+                    onPress={() => setPhotos(prev => prev.filter(p => p.uri !== photo.uri))}>
+                    <Image source={{ uri: photo.uri }} style={[styles.photo, { borderColor: colors.border }]} />
+                    <Text style={[styles.photoRemove, { color: colors.error }]}>{t('flow.dispute.removePhoto')}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {photos.length < MAX_PHOTOS ? (
+                <Button
+                  title={t('flow.dispute.addPhoto')}
+                  size="sm"
+                  variant="outline"
+                  disabled={isSubmitting}
+                  onPress={addPhotos}
+                />
+              ) : null}
 
               {/* Exact Web Policy Notice */}
               <View style={[styles.notice, { backgroundColor: colors.primary + '14', borderColor: colors.primary + '30' }]}>
@@ -227,6 +288,9 @@ export default function CreateDisputeModal({
 }
 
 const styles = StyleSheet.create({
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
+  photo: { width: 64, height: 64, borderRadius: 8, borderWidth: 1 },
+  photoRemove: { fontFamily: fonts.bold, fontSize: 11, textAlign: 'center', marginTop: 2 },
   avoiding: { flex: 1 },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: { width: '100%', maxHeight: '88%', borderRadius: 16, borderWidth: 1, padding: 20 },

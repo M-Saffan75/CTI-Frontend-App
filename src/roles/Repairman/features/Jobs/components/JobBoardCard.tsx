@@ -78,7 +78,7 @@ export default function JobBoardCard({ job, onOpen }: { job: BoardJob; onOpen: (
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <Text style={[styles.offers, { color: colors.text }]}>
-        {i18n.t('repairmanMsg.offersReceived', { count: job.offers?.length || 0, max: job.maxOffers ?? 10 })}
+        {i18n.t('repairmanMsg.offersReceived', { count: job.offers?.length || 0 })}
       </Text>
       <View style={styles.locationRow}>
         <Icon source={mapPinBold} size={14} color={colors.textMuted} />

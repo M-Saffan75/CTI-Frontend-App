@@ -372,6 +372,10 @@ export default function DisputeDetailScreen({ navigation, route }: any) {
               )}
             </Card>
 
+            {dispute?.status === 'resolving' ? (
+              <Text style={[styles.lineValue, { color: colors.textMuted }]}>{t('flow.dispute.processing')}</Text>
+            ) : null}
+
             {open ? (
               <Card icon={commentDotsBold} title={t('repairman.yourReply')}>
                 <View

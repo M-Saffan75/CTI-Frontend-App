@@ -127,7 +127,7 @@ const sellerMsg: typeof enSellerMsg = {
       storeNameNeeded: 'Mağaza adı gerekli',
       storeNameBody: 'Lütfen işletme veya mağaza adınızı girin.',
       invalidPhone: 'Geçersiz telefon',
-      invalidPhoneBody: 'Lütfen geçerli bir telefon numarası girin.',
+      invalidPhoneBody: 'Türkiye telefon numarası girin, örn. +90 555 123 45 67.',
       addressNeeded: 'Adres gerekli',
       addressBody: 'Lütfen mağaza adresinizi girin.',
       stateNeeded: 'İl gerekli',

@@ -17,6 +17,30 @@ export interface NotificationAction {
 }
 
 const TYPE_KEYS: string[] = [
+  'service_request_new',
+  'service_request_accepted',
+  'service_request_rejected',
+  'service_request_cancelled',
+  'service_request_expired',
+  'service_request_payment_expired',
+  'quotation_received',
+  'quotation_updated',
+  'quotation_accepted',
+  'quotation_rejected',
+  'quotation_expiring',
+  'quotation_expired',
+  'dispute_response',
+  'dispute_resolved',
+  'dispute_reminder',
+  'parts_order_update',
+  'earning_released',
+  'new_review',
+  'review_request',
+  'review_response',
+  'payment',
+  'refund',
+  'payment_on_hold',
+  'chat_message',
   'new_job',
   'new_offer',
   'offer_accepted',
@@ -168,6 +192,25 @@ export function getNotificationAction(
   const data: Record<string, any> =
     item.data && typeof item.data === 'object' ? item.data : {};
 
+  // A chat (new message or quotation) and disputes open the same way for customer and repairman
+  if (role === ROLES.CUSTOMER || role === ROLES.REPAIRMAN) {
+    if (type.startsWith('service_request_')) {
+      return { label: i18n.t('flow.booking.viewRequests'), run: nav => nav?.navigate('ServiceRequests') };
+    }
+    if (has(data.chatId) && !has(data.bookingId) && (type === 'chat_message' || type.startsWith('quotation_'))) {
+      return {
+        label: i18n.t('flow.notify.openChat'),
+        run: nav => nav?.navigate('ChatDetail', { chatId: String(data.chatId) }),
+      };
+    }
+    if (type.startsWith('dispute_') && has(data.disputeId)) {
+      return {
+        label: i18n.t('flow.notify.viewDispute'),
+        run: nav => nav?.navigate('DisputeDetail', { disputeId: String(data.disputeId) }),
+      };
+    }
+  }
+
   if (role === ROLES.CUSTOMER) {
     if (
       has(data.jobId) &&
@@ -177,6 +220,12 @@ export function getNotificationAction(
         'offer_accepted',
         'offer_rejected',
         'job_cancelled',
+        'review_request',
+        'review_response',
+        'payment',
+        'refund',
+        'payment_on_hold',
+        'repair',
       ].includes(type)
     ) {
       return {
@@ -217,6 +266,30 @@ export function getNotificationAction(
   }
 
   if (role === ROLES.REPAIRMAN) {
+    if (type === 'quotation_accepted' && has(data.bookingId)) {
+      return {
+        label: i18n.t('repairman.viewMyJobs'),
+        run: nav => nav?.navigate('MyJobDetail', { bookingId: String(data.bookingId) }),
+      };
+    }
+    if (type === 'parts_order_update' && has(data.partsOrderId)) {
+      return {
+        label: i18n.t('flow.notify.viewParts'),
+        run: nav => nav?.navigate('PartsOrderDetail', { orderId: String(data.partsOrderId) }),
+      };
+    }
+    if (type === 'new_review') {
+      return {
+        label: i18n.t('flow.notify.viewReviews'),
+        run: nav => nav?.navigate('Home', { screen: 'JobsTab', params: { tab: 'Reviews', at: Date.now() } }),
+      };
+    }
+    if (type === 'earning_released') {
+      return {
+        label: i18n.t('repairman.openEarnings'),
+        run: nav => nav?.navigate('Home', { screen: 'EarningsTab' }),
+      };
+    }
     if (type === 'new_job' && has(data.jobId)) {
       return {
         label: i18n.t('repairman.viewJob'),

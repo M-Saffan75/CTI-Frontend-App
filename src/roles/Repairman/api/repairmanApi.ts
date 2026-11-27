@@ -156,7 +156,6 @@ export interface BoardJob {
   };
   services: { _id: string; name: string; description?: string }[];
   offers: string[];
-  maxOffers?: number;
   viewCount?: number;
   images?: { url: string; description?: string }[];
   servicePreference?: string;
@@ -202,7 +201,20 @@ export interface JobOfferInfo {
 
 // ---------- Offers ----------
 
+// A spare part of the admin catalogue; the server prices it as price minus discount percent
+export interface CataloguePart {
+  _id: string;
+  name: string;
+  sku?: string;
+  price: number;
+  discount?: number;
+  stock?: number;
+  isActive?: boolean;
+}
+
 export interface OfferPayload {
+  requiredParts?: string[];
+  isPartRequired?: boolean;
   pricing: {
     basePrice: number;
     partsEstimate?: number;
@@ -459,6 +471,7 @@ export interface BookingDetail {
   };
   communication?: { customerPhone?: string };
   dispute?: { _id?: string; status?: string; category?: string } | null;
+  payout?: { status: string; autoReleaseAt: string | null; closedAt: string | null; onHold: boolean };
   actions: { canUpdateStatus: boolean };
 }
 
@@ -502,6 +515,7 @@ export interface EarningsOverview {
     totalWithdrawn: number;
     pendingAmount: number;
     lockedAmount: number;
+    owedAmount?: number;
     currency: string;
   };
   paymentInfo: {
@@ -816,6 +830,7 @@ export type DisputeStatus =
   | 'open'
   | 'under_review'
   | 'pending'
+  | 'resolving'
   | 'resolved'
   | 'closed';
 
@@ -853,6 +868,7 @@ export interface RepairmanDispute {
   bookingId?: ApiRecord | string | null;
   jobId?: { _id?: string; title?: string; deviceInfo?: ApiRecord } | null;
   responses?: DisputeResponse[];
+  needsMyReply?: boolean;
   resolution?: {
     resolutionType?: string;
     refundAmount?: number;
@@ -872,6 +888,12 @@ export interface DisputesPage {
     limit: number;
   };
 }
+
+const PENDING_TRANSITIONS: StatusTransition[] = [
+  { status: 'scheduled', label: 'Schedule Service', requiresData: ['scheduledDate'] },
+  { status: 'in_progress', label: 'Start Repair', requiresData: [] },
+  { status: 'cancelled', label: 'Cancel Booking', requiresData: ['cancellationReason'] },
+];
 
 export const repairmanApi = {
   getProfile: () => get<RepairmanProfile>('/repairman/profile'),
@@ -930,10 +952,17 @@ export const repairmanApi = {
   getBookingDetail: (bookingId: string) =>
     get<BookingDetail>(`/repairman/my-booking/${bookingId}/detail`),
 
-  getBookingTransitions: (bookingId: string) =>
-    get<BookingTransitions>(
+  getBookingTransitions: async (bookingId: string) => {
+    const data = await get<BookingTransitions>(
       `/repairman/my-booking/bookings/${bookingId}/status-transitions`,
-    ),
+    );
+    // Bookings paid through an offer start as "pending". The status update accepts these moves,
+    // but the transitions list has no entry for "pending", so the job could never be started.
+    if (data.currentStatus === 'pending' && !data.availableTransitions?.length) {
+      return { ...data, availableTransitions: PENDING_TRANSITIONS };
+    }
+    return data;
+  },
 
   updateBookingStatus: (bookingId: string, body: StatusUpdatePayload) =>
     send<ApiRecord>('patch', `/repairman/my-booking/${bookingId}/status`, body),
@@ -971,6 +1000,15 @@ export const repairmanApi = {
 
   getPartsOrder: (id: string) =>
     get<PartsOrder>(`/repairman/parts/orders/${id}`),
+
+  // Admin parts catalogue (the web proposal form picks the parts from it)
+  getCatalogueParts: async (query: { search?: string; page?: number; limit?: number }) => {
+    const res = await apiClient.get('/repairman/parts', { params: query });
+    return {
+      parts: (res.data?.parts || []) as CataloguePart[],
+      hasMore: Boolean(res.data?.pagination?.hasNextPage),
+    };
+  },
 
   // The backend sends no message for this request, so the screen shows its own text
   markPartsReceived: async (id: string): Promise<void> => {

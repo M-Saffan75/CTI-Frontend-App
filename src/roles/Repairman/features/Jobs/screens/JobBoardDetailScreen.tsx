@@ -289,9 +289,7 @@ export default function JobBoardDetailScreen({ navigation, route }: any) {
               <InfoBox
                 icon={fileBold}
                 label={t('repairman.totalOffers')}
-                value={`${
-                  info?.competition.totalOffers ?? job.offers?.length ?? 0
-                } / ${job.maxOffers ?? 10}`}
+                value={info?.competition.totalOffers ?? job.offers?.length ?? 0}
               />
               <InfoBox
                 icon={eyeBold}

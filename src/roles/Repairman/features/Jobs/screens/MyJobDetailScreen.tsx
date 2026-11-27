@@ -110,6 +110,16 @@ function Line({
 const statusHint = (status?: string): string =>
   status ? i18n.t(`repairmanMsg.jobHint.${status}`, { defaultValue: '' }) : '';
 
+// when the repairman gets the money for this job
+function payoutText(payout: { status: string; autoReleaseAt: string | null; closedAt: string | null; onHold: boolean }) {
+  if (payout.status === 'closed') return i18n.t('flow.payout.released', { date: formatDateTime(payout.closedAt || undefined) });
+  if (payout.onHold) return i18n.t('flow.payout.hold');
+  if (['completed', 'delivered'].includes(payout.status) && payout.autoReleaseAt) {
+    return i18n.t('flow.payout.auto', { date: formatDateTime(payout.autoReleaseAt) });
+  }
+  return '';
+}
+
 export default function MyJobDetailScreen({ navigation, route }: any) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -314,6 +324,14 @@ export default function MyJobDetailScreen({ navigation, route }: any) {
                   }
                 />
               ) : null}
+            </FadeUp>
+          ) : null}
+
+          {booking.payout && payoutText(booking.payout) ? (
+            <FadeUp delay={70} duration={400}>
+              <Card icon={clockBold} title={t('flow.payout.title')}>
+                <Text style={[styles.lineValue, { color: colors.text }]}>{payoutText(booking.payout)}</Text>
+              </Card>
             </FadeUp>
           ) : null}
 

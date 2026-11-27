@@ -34,7 +34,7 @@ export interface ChatMessageItem {
   _id: string;
   messageId: string;
   content: string;
-  messageType: 'text' | 'image' | 'file' | 'voice' | 'mixed' | 'quotation';
+  messageType: 'text' | 'image' | 'video' | 'file' | 'voice' | 'mixed' | 'quotation' | 'quotation_updated';
   senderType: 'customer' | 'repairman' | 'seller';
   senderId: any;
   timestamp: string;
@@ -45,6 +45,13 @@ export interface ChatMessageItem {
   quotationData?: any;
   isRead?: boolean;
   user?: ChatParticipant;
+  // my own id for the message, sent so the server's copy can be matched to it
+  clientId?: string | null;
+  thumbnailUrl?: string | null;
+  duration?: number;
+  replyTo?: { content?: string } | null;
+  contactMasked?: boolean;
+  deletedForEveryone?: boolean;
   // only on messages created in the app and not yet confirmed by the server
   localStatus?: 'sending' | 'failed';
 }
@@ -207,6 +214,12 @@ export async function fetchChatMessages(
         quotationId: m.quotationId,
         quotationData: m.quotationData,
         isRead: Boolean(m.isRead),
+        clientId: m.clientId || null,
+        thumbnailUrl: m.thumbnailUrl || null,
+        duration: m.duration,
+        replyTo: m.replyTo || null,
+        contactMasked: Boolean(m.contactMasked),
+        deletedForEveryone: Boolean(m.deletedForEveryone),
         user: m.user
           ? {
               id: m.user._id || m.user.id,
@@ -293,14 +306,23 @@ export async function sendChatMessageHttp(
     messageType?: string;
     mediaUrl?: string;
     fileName?: string;
+    clientId?: string;
   },
-): Promise<{ success: boolean; message?: any }> {
+): Promise<{ success: boolean; message?: any; error?: string }> {
   try {
     const res = await apiClient.post(`/chat/${chatId}/send`, payload);
-    return { success: Boolean(res.data?.success), message: res.data?.data };
-  } catch {
-    return { success: false };
+    return { success: Boolean(res.data?.success), message: res.data?.message || res.data?.data };
+  } catch (err: any) {
+    return { success: false, error: err?.message };
   }
+}
+
+/**
+ * Delete a message: for me only, or for everyone (sender, within the server's time limit)
+ * Endpoint: DELETE /chat/:chatId/messages/:messageId?scope=me|everyone
+ */
+export async function deleteChatMessage(chatId: string, messageId: string, scope: 'me' | 'everyone'): Promise<void> {
+  await apiClient.delete(`/chat/${chatId}/messages/${messageId}`, { params: { scope } });
 }
 
 /**

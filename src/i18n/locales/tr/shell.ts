@@ -47,6 +47,8 @@ const shell: typeof enShell = {
       myOrders: 'Siparişlerim',
       myOrder: 'Siparişim',
       myMessages: 'Mesajlarım',
+      bookService: 'Hizmet Rezervasyonu',
+      bookingRequests: 'Rezervasyon Talepleri',
       mySellRequest: 'Satış Talebim',
       refurbishedDevices: 'Yenilenmiş Cihazlar',
       sellPhone: 'Telefon Sat',

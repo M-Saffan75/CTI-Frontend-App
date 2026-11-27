@@ -11,9 +11,10 @@ import {
 } from '../src/roles/Repairman/features/ServiceCatalog/utils/services';
 
 describe('parts orders', () => {
-  test('can be marked received only when delivered and not yet received', () => {
+  test('can be marked received only when delivered or ready for pickup, and not yet received', () => {
     expect(canMarkReceived({ orderStatus: 'delivered', isReceived: false })).toBe(true);
     expect(canMarkReceived({ orderStatus: 'delivered', isReceived: true })).toBe(false);
+    expect(canMarkReceived({ orderStatus: 'ready-for-pickup', isReceived: false })).toBe(true);
     expect(canMarkReceived({ orderStatus: 'shipped', isReceived: false })).toBe(false);
   });
 });
@@ -35,9 +36,10 @@ describe('disputes', () => {
     expect(raisedByMe({ ...dispute, raisedBy: { userType: 'repairman' } })).toBe(true);
   });
 
-  test('a resolved or closed dispute cannot be replied to', () => {
+  test('a dispute being resolved, resolved or closed cannot be replied to', () => {
     expect(canReply({ status: 'open' })).toBe(true);
     expect(canReply({ status: 'under_review' })).toBe(true);
+    expect(canReply({ status: 'resolving' })).toBe(false);
     expect(canReply({ status: 'resolved' })).toBe(false);
     expect(canReply({ status: 'closed' })).toBe(false);
   });

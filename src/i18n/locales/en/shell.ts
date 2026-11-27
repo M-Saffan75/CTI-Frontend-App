@@ -45,6 +45,8 @@ const shell = {
       myOrders: 'My Orders',
       myOrder: 'My Order',
       myMessages: 'My Messages',
+      bookService: 'Book a Service',
+      bookingRequests: 'Booking Requests',
       mySellRequest: 'My Sell Request',
       refurbishedDevices: 'Refurbished Devices',
       sellPhone: 'Sell Phone',

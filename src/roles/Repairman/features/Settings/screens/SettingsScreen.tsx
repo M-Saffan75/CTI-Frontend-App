@@ -37,6 +37,7 @@ import {
   shieldBold,
   tagBold,
   toolExtra,
+  calendarBold,
 } from '@/assets/icons';
 import { getWebRepairmanAdsUrl } from '@/constants/config';
 import AuthService from '@/services/authService';
@@ -60,6 +61,7 @@ interface MenuItem {
 const MENU: MenuItem[] = [
   { label: 'settings.menu.home', icon: homeBold, tab: 'DashboardTab' },
   { label: 'settings.menu.serviceCatalog', icon: toolExtra, screen: 'ServiceCatalog' },
+  { label: 'settings.menu.bookingRequests', icon: calendarBold, screen: 'ServiceRequests' },
   { label: 'settings.menu.disputes', icon: exclamationCircleBold, screen: 'Disputes' },
   { label: 'settings.menu.advertisements', icon: tagBold, url: getWebRepairmanAdsUrl },
   { label: 'settings.menu.about', icon: infoCircleBold, screen: 'About', params: { hideShop: true } },

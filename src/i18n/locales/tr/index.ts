@@ -1,6 +1,7 @@
 import appMsg from './appMsg';
 import chat from './chat';
 import customerAuto from './customerAuto';
+import flow from './flow';
 import repairmanAuto from './repairmanAuto';
 import repairmanMsg from './repairmanMsg';
 import sellerAuto from './sellerAuto';
@@ -13,6 +14,6 @@ import profile from './profile';
 import seller from './seller';
 import shell from './shell';
 
-const tr = { ...glossary, ...common, ...shell, ...chat, ...profile, ...modals, ...seller, ...customerAuto, ...customerMsg, ...repairmanAuto, ...repairmanMsg, ...sellerAuto, ...sellerMsg, ...appMsg };
+const tr = { ...glossary, ...common, ...shell, ...chat, ...profile, ...modals, ...seller, ...customerAuto, ...customerMsg, ...repairmanAuto, ...repairmanMsg, ...sellerAuto, ...sellerMsg, ...appMsg, ...flow };
 
 export default tr;

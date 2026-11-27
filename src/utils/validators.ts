@@ -1,4 +1,5 @@
 import i18n from '@/i18n';
+import { toTurkishMobile } from '@/utils/turkey';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^[0-9+\-\s()]{7,15}$/;
 
@@ -10,7 +11,7 @@ export function validateName(value) {
 
 export function validatePhone(value) {
   if (!value?.trim()) return i18n.t('validation.phoneRequired');
-  if (!PHONE.test(value.trim())) return i18n.t('validation.phoneInvalid');
+  if (!toTurkishMobile(value)) return i18n.t('validation.phoneInvalid');
   return '';
 }
 

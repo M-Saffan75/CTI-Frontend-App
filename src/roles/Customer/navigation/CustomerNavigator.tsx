@@ -2,6 +2,10 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import CustomerTabs from './CustomerTabs';
 import SettingsScreen from '../features/Settings/screens/SettingsScreen';
 import RepairDetailScreen from '../features/Jobs/screens/RepairDetailScreen';
+import RepairCheckoutScreen from '../features/Payment/screens/RepairCheckoutScreen';
+import ServiceBrowseScreen from '@/features/ServiceBooking/screens/ServiceBrowseScreen';
+import ServiceDetailScreen from '@/features/ServiceBooking/screens/ServiceDetailScreen';
+import ServiceRequestsScreen from '@/features/ServiceBooking/screens/ServiceRequestsScreen';
 import DisputeDetailScreen from '../features/Jobs/screens/DisputeDetailScreen';
 import OrdersScreen from '../features/Orders/screens/OrdersScreen';
 import OrderDetailScreen from '../features/Orders/screens/OrderDetailScreen';
@@ -76,6 +80,12 @@ export default function CustomerNavigator({ onLogout }) {
         </Stack.Screen>
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
         <Stack.Screen name="RepairDetail" component={RepairDetailScreen} />
+        <Stack.Screen name="RepairCheckout" component={RepairCheckoutScreen} />
+        <Stack.Screen name="ServiceBrowse" component={ServiceBrowseScreen} />
+        <Stack.Screen name="ServiceDetail" component={ServiceDetailScreen} />
+        <Stack.Screen name="ServiceRequests">
+          {props => <ServiceRequestsScreen {...props} role="customer" />}
+        </Stack.Screen>
         <Stack.Screen name="DisputeDetail" component={DisputeDetailScreen} />
         <Stack.Screen name="Orders" component={OrdersScreen} />
         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />

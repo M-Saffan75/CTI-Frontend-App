@@ -14,6 +14,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
+import { toTurkishMobile } from '@/utils/turkey';
 import Button from '@/components/Button';
 import AlertModal, { AlertModalType } from '@/components/AlertModal';
 import {
@@ -148,7 +149,9 @@ export default function EditCustomerProfileModal({
     }
 
     // Backend rule 2: Phone mobile format
-    if (!cleanPhone || cleanPhone.length < 7) {
+    // a changed number must be a Turkish mobile; an unchanged old one is left alone
+    const phoneEdited = cleanPhone !== initialSnapshotRef.current.phone;
+    if (!cleanPhone || (phoneEdited && !toTurkishMobile(cleanPhone))) {
       setAlertType('warning');
       setAlertTitle(t('profile.edit.invalidPhone'));
       setAlertMessage(t('profile.edit.invalidPhoneBody'));

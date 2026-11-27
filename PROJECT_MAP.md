@@ -66,8 +66,8 @@ Per Section 2b of the project brief, **the mobile app does NOT have KYC, documen
 | **Chat (List & Detail)** | **Done (shared)** | `src/features/Chat/screens/ChatListScreen.tsx` and `ChatDetailScreen.tsx`, one shared set for all 3 roles. Each navigator mounts them with a `role` prop (`customer`, `repairman`, `seller`). | `(website)/messages` (`GlobalChat.jsx`) | Customer-only parts sit behind `role === 'customer'`: enquiry threads (`/customer/queries/*`), Accept/Decline on quotations. Seller header shows enquiry question and ID. |
 | **Create Repair Job Request** | **Web only (by decision)** | "New Job Request" button at the bottom of the All Jobs tab in `JobsScreen.tsx`. Opens `WEB_ADD_JOB_URL` with `Linking`. Not on Home. | `(website)/(myAccount)/my-account/add-job/page.jsx` | None. Form stays on the website. |
 | **Hire / Book Repairman** | **Exists** | `src/roles/Customer/features/Jobs/components/BookingModal.tsx` in `RepairDetailScreen.tsx` | `(website)/(myAccount)/my-account/[id]/offer/[offerId]/check-out` | `BookingModal` handles accepting an offer (`customerJobApi.selectOffer`). `ExpertRepairmenScreen` provides "Book & Chat". |
-| **Write Review for Completed Job** | **Done** | `src/components/modals/WriteReviewModal.tsx`, opened from `JobsScreen.tsx` (Reviews tab) and `RepairDetailScreen.tsx` (Booking tab) | `POST /api/reviews` | Backend needs booking status `delivered`; button shows only then. Device test pending. |
-| **Create Dispute** | **Done** | "Report a Problem" in `RepairDetailScreen.tsx` Booking tab opens shared `src/components/modals/CreateDisputeModal.tsx`, calls `customerJobApi.createDispute`, then opens `DisputeDetailScreen`. | `POST /api/disputes/create` (`bookingId`, `category`, `description`) | Backend accepts no photo evidence, so the modal has category and description only. Device test pending. |
+| **Write Review for Completed Job** | **Done** | `src/components/modals/WriteReviewModal.tsx`, opened from `JobsScreen.tsx` (Reviews tab) and `RepairDetailScreen.tsx` (Booking tab) | `POST /api/reviews` | Allowed on `completed`, `delivered`, `closed` (section 40). Device test pending. |
+| **Create Dispute** | **Done** | "Report a Problem" in `RepairDetailScreen.tsx` Booking tab opens shared `src/components/modals/CreateDisputeModal.tsx`, calls `customerJobApi.createDispute`, then opens `DisputeDetailScreen`. | `POST /api/disputes/create` (`bookingId`, `category`, `description`) | Category, description (10-500) and up to 5 photos (section 40). Device test pending. |
 
 ---
 
@@ -482,3 +482,21 @@ FINAL VERIFIED TOTALS:
 - Seller invoice download was already built with `react-native-blob-util` (the older line in the Seller Invoices section was outdated).
 - Removed: unused `REFURBISHED_BRANDS`, `SELLER_DEVICE_MODELS`, `STORAGE_VARIANTS`. Timers: Seller query detail scroll timer and the theme snapshot timer are cleared on unmount.
 - Test `__tests__/i18nKeys.test.ts` also checks stored `appMsg.*` and `chat.*` keys.
+
+## 40. Backend `new-work` (17-24 Nov 2026): app side
+- Payment: `roles/Customer/features/Payment/` (route `RepairCheckout` `{jobId, offerId}` or `{quotationId}`). `GET /customer/payments`, `POST /customer/payments/checkout/init` returns `paymentPageUrl`, opened in `components/PaymentWebModal.tsx` (`react-native-webview`). The callback redirect is only a hint; the result is read again with `GET /customer/payments` (`utils/paymentRules.ts`). Server needs `BACKEND_PUBLIC_URL` and `FRONTEND_URL`. Product checkout is unchanged (card sent to the backend).
+- Opened from Accept Offer (`RepairDetailScreen`) and "Accept and pay" on a chat quotation.
+- Offers: parts come from `GET /repairman/parts` (`Jobs/components/PartsPickerModal.tsx`); no offer limit; parts orders can be received when `delivered` or `ready-for-pickup`; `pending` bookings get their status moves in `repairmanApi.getBookingTransitions` (backend list has none).
+- Chat: `features/Chat/components/` (QuotationCard, MessageContent, MessageActions), `utils/chatRules.ts`. Socket send uses the ack and `clientId`; delete for me / everyone; `message_deleted`, `quotation_updated`. Not built: sending photos or voice, writing replies, search, delivered ticks.
+- Customer booking buttons: `Jobs/utils/bookingRules.ts` (close, review, report). Parts status and auto-close date on the Booking tab.
+- Repairman: owed amount on Earnings, payment release card on My Job detail, "waiting for your reply" on disputes.
+- New texts: `i18n/locales/{en,tr}/flow.ts`.
+
+## 41. Backend `main` (26 Nov 2026) compatibility
+- Product and refurbished checkout: card only (no cash on delivery). Variant, stock and seller availability are checked by the server; its message is shown.
+- Turkey only: `utils/turkey.ts` (mobile on signup and customer profile; any Turkish number for the seller store). Seller working hours are sent as "9:00 AM" (`Seller/features/Profile/utils/hours.ts`). Seller product photos are resized (5 MB limit).
+
+## 42. Service booking (`features/ServiceBooking/`)
+- Customer: Settings "Book a Service" or Jobs screen button -> `ServiceBrowse` -> `ServiceDetail` (request) -> `ServiceRequests` (cancel, Accept and pay via `RepairCheckout` `{quotationId}`, chat). API: `GET /public/repairman-services`, `/:id`, `POST /service-requests`, `GET /service-requests/mine`, `POST /:id/cancel`.
+- Repairman: Settings "Booking Requests" -> `ServiceRequests` (`GET /service-requests/incoming`, `POST /:id/accept|reject`).
+- `service_request_*` notifications open `ServiceRequests`. The "pickup available" switch of a catalog service is set on the website.

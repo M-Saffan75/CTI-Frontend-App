@@ -57,7 +57,7 @@ const profile = {
       invalidName: 'Invalid Name',
       invalidNameBody: 'Full name must be between 2 and 50 characters.',
       invalidPhone: 'Invalid Phone',
-      invalidPhoneBody: 'Please provide a valid phone number.',
+      invalidPhoneBody: 'Enter a Turkish mobile number, e.g. +90 555 123 45 67.',
       noChanges: 'No Changes',
       noChangesBody: 'No changes were made to your profile.',
       updatedFallback: 'Profile updated successfully!',

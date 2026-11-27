@@ -13,6 +13,7 @@ export const STATUS_FILTERS: { label: string; value?: DisputeStatus }[] = [
   { get label() { return i18n.t('repairman.open'); }, value: 'open' },
   { get label() { return i18n.t('repairman.underReview'); }, value: 'under_review' },
   { get label() { return i18n.t('repairman.pending'); }, value: 'pending' },
+  { get label() { return i18n.t('flow.dispute.statusFilter'); }, value: 'resolving' },
   { get label() { return i18n.t('repairman.resolved'); }, value: 'resolved' },
   { get label() { return i18n.t('repairman.closed'); }, value: 'closed' },
 ];
@@ -43,9 +44,9 @@ export function priorityTone(priority?: string): Tone {
   return 'textMuted';
 }
 
-// The reply endpoint refuses a dispute that is resolved or closed
+// The reply endpoint refuses a dispute that is being resolved, resolved or closed
 export const canReply = (dispute: Pick<RepairmanDispute, 'status'>) =>
-  dispute.status !== 'resolved' && dispute.status !== 'closed';
+  !['resolving', 'resolved', 'closed'].includes(dispute.status);
 
 // The person on the other side of the dispute is the customer
 export function otherParty(dispute: RepairmanDispute): DisputeParty {

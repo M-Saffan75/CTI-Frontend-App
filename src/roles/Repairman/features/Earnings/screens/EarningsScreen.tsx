@@ -434,6 +434,18 @@ export default function EarningsContent({ navigation }: { navigation: any }) {
         {t('repairman.trackYourIncomeWithdrawalsAnd')}
       </Text>
 
+      {Number(wallet?.owedAmount) > 0 ? (
+        <View style={[styles.warningCard, { backgroundColor: colors.surface, borderColor: colors.error }]}>
+          <Icon source={exclamationCircleBold} size={20} color={colors.error} />
+          <View style={styles.warningText}>
+            <Text style={[styles.warningTitle, { color: colors.text }]}>
+              {`${t('flow.payout.owedTitle')}: ${formatMoney(wallet?.owedAmount, wallet?.currency)}`}
+            </Text>
+            <Text style={[styles.infoBody, { color: colors.textMuted }]}>{t('flow.payout.owedBody')}</Text>
+          </View>
+        </View>
+      ) : null}
+
       {overview.data && !bankComplete ? (
         <View
           style={[

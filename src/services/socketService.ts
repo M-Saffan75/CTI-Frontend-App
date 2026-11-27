@@ -269,6 +269,24 @@ class SocketService {
   }
 
   /**
+   * Send a message and wait for the server's answer (saved, or why not)
+   */
+  sendChatMessageWithAck(
+    payload: { chatId: string; content: string; clientId: string; retry?: boolean },
+    timeoutMs: number,
+  ): Promise<{ ok: boolean; error?: string; message?: any }> {
+    return new Promise(resolve => {
+      if (!this.socket?.connected) {
+        resolve({ ok: false });
+        return;
+      }
+      this.socket.timeout(timeoutMs).emit('send_message', payload, (err: any, reply: any) => {
+        resolve(err || !reply ? { ok: false } : reply);
+      });
+    });
+  }
+
+  /**
    * Listen for incoming real-time messages
    */
   onNewMessage(callback: (message: any) => void): () => void {
@@ -398,8 +416,15 @@ class SocketService {
   /**
    * Listen for message deletion
    */
-  onMessageDeleted(callback: (data: { chatId: string; messageId: string }) => void): () => void {
+  onMessageDeleted(callback: (data: { chatId: string; messageId: string; scope?: 'me' | 'everyone' }) => void): () => void {
     return this.on('message_deleted', callback);
+  }
+
+  /**
+   * A quotation changed (edited, seen, answered, expired or withdrawn)
+   */
+  onQuotationUpdated(callback: (data: { chatId?: string }) => void): () => void {
+    return this.on('quotation_updated', callback);
   }
 
   /**

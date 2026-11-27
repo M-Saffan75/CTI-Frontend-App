@@ -30,6 +30,9 @@ function emitJobChange(change: JobChange) {
   listeners.forEach(listener => listener(change));
 }
 
+// The app itself changed a job (for example a payment that created a booking)
+export const markJobsChanged = () => emitJobChange({ type: 'app_change', jobId: String(Date.now()) });
+
 export function subscribeJobChanges(listener: Listener): () => void {
   listeners.add(listener);
   return () => {

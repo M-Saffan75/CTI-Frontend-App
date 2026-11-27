@@ -105,7 +105,15 @@ export default function AddProductScreen({ navigation }: any) {
     }
 
     launchImageLibrary(
-      { mediaType: 'photo', selectionLimit: MAX_IMAGES - images.length },
+      // resized so a camera photo stays under the 5 MB upload limit
+      {
+        mediaType: 'photo',
+        selectionLimit: MAX_IMAGES - images.length,
+        maxWidth: 2000,
+        maxHeight: 2000,
+        quality: 0.8,
+        assetRepresentationMode: 'compatible',
+      },
       response => {
         if (response.didCancel) return;
         if (response.errorCode) {
@@ -272,6 +280,7 @@ export default function AddProductScreen({ navigation }: any) {
                   placeholder={t('sellerAuto.eGPremiumCottonT')}
                   placeholderTextColor={colors.textMuted}
                   value={title}
+                  maxLength={150}
                   editable={!isSubmitting}
                   onChangeText={value => {
                     setTitle(value);
@@ -288,6 +297,7 @@ export default function AddProductScreen({ navigation }: any) {
                   placeholder={t('sellerAuto.eGMod1234')}
                   placeholderTextColor={colors.textMuted}
                   value={modelNumber}
+                  maxLength={50}
                   editable={!isSubmitting}
                   autoCapitalize="characters"
                   onChangeText={value => {
@@ -305,6 +315,7 @@ export default function AddProductScreen({ navigation }: any) {
                   placeholder={t('sellerAuto.oneLineSummary')}
                   placeholderTextColor={colors.textMuted}
                   value={shortDesc}
+                  maxLength={250}
                   editable={!isSubmitting}
                   onChangeText={setShortDesc}
                 />
@@ -320,6 +331,7 @@ export default function AddProductScreen({ navigation }: any) {
                   numberOfLines={4}
                   textAlignVertical="top"
                   value={description}
+                  maxLength={5000}
                   editable={!isSubmitting}
                   onChangeText={value => {
                     setDescription(value);

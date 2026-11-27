@@ -74,6 +74,9 @@ export interface MobileJobDetail {
   offers: NormalizedOffer[];
   selectedOffer?: NormalizedOffer | null;
   booking?: any;
+  // parts the admin supplies for this repair (status only)
+  partsOrder?: { status: string; parts: string[]; receivedByRepairman: boolean } | null;
+  review?: any;
   repairman?: any;
   quotation?: any;
   dispute?: any;
@@ -564,12 +567,13 @@ export function mapBackendJobDetail(
     stats: [
       { label: { key: 'customer.totalOffers' }, value: String(normalizedOffers.length || raw?.offersCount || '0') },
       { label: { key: 'customer.status' }, value: { key: 'customerMsg.statusValue', params: { status: statusStr } } },
-      ...(raw?.maxOffers ? [{ label: { key: 'customer.maxOffers' } as Msg, value: String(raw.maxOffers) as Msg }] : []),
     ],
     createdAt: raw?.createdAt ? { date: String(raw.createdAt) } : '',
     offers: normalizedOffers,
     selectedOffer,
     booking: normalizedBooking,
+    partsOrder: payload?.partsOrder || null,
+    review: payload?.review || null,
     repairman,
     quotation: null,
     dispute: payload?.dispute || null,
@@ -817,9 +821,22 @@ export const customerJobApi = {
     bookingId: string;
     category: string;
     description: string;
+    photos?: { uri: string; type: string; name: string }[];
   }): Promise<{ success: boolean; message: string; dispute?: any }> {
     try {
-      const res = await apiClient.post('/disputes/create', payload);
+      const { photos = [], ...fields } = payload;
+      let body: any = fields;
+      if (photos.length) {
+        // evidence photos go with the form (POST /disputes/create, field "evidence")
+        body = new FormData();
+        Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+        photos.forEach(photo => body.append('evidence', photo as any));
+      }
+      const res = await apiClient.post(
+        '/disputes/create',
+        body,
+        photos.length ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined,
+      );
       return {
         success: Boolean(res.data?.success),
         message: res.data?.message || i18n.t('customer.disputeCreatedSuccessfully'),

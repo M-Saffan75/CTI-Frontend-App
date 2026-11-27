@@ -117,7 +117,6 @@ export default function CheckoutScreen({ navigation, route }: any) {
   const [city, setCity] = useState('');
   const [postalCode, setPostalCode] = useState('');
 
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'cod'>('card');
   const [cardHolder, setCardHolder] = useState(cachedUser?.name || '');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -154,12 +153,12 @@ export default function CheckoutScreen({ navigation, route }: any) {
     phone.trim() &&
     address.trim() &&
     city.trim() &&
-    (paymentMethod === 'cod' ||
-      (rawCardDigits.length === 16 && cardExpiry.length === 5 && cardCvv.length >= 3));
+    rawCardDigits.length === 16 &&
+    cardExpiry.length === 5 &&
+    cardCvv.length >= 3;
 
   // Card number, expiry and CVV live only in this screen's state: never logged, stored or cached.
-  // They are cleared after every request, when the screen loses focus, when the app goes to the background,
-  // and when the customer switches to cash on delivery.
+  // They are cleared after every request, when the screen loses focus and when the app goes to the background.
   const clearCardFields = useCallback(() => {
     setCardNumber('');
     setCardExpiry('');
@@ -256,83 +255,81 @@ export default function CheckoutScreen({ navigation, route }: any) {
       return;
     }
 
-    if (paymentMethod === 'card') {
-      const cleanDigits = cardNumber.replace(/\D/g, '');
-      if (cleanDigits.length !== 16) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.invalidCardNumber'),
-          message: i18n.t('customer.cardNumberMustBeExactly'),
-        });
-        return;
-      }
+    const cleanDigits = cardNumber.replace(/\D/g, '');
+    if (cleanDigits.length !== 16) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.invalidCardNumber'),
+        message: i18n.t('customer.cardNumberMustBeExactly'),
+      });
+      return;
+    }
 
-      if (!validateLuhn(cleanDigits)) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.invalidCardNumber'),
-          message:
-            i18n.t('customer.cardNumberFailedChecksumVerification'),
-        });
-        return;
-      }
+    if (!validateLuhn(cleanDigits)) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.invalidCardNumber'),
+        message:
+          i18n.t('customer.cardNumberFailedChecksumVerification'),
+      });
+      return;
+    }
 
-      const holder = cardHolder.trim() || `${firstName} ${lastName}`.trim();
-      if (holder.length < 3) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.cardHolderRequired'),
-          message: i18n.t('customer.pleaseEnterTheCardHolder'),
-        });
-        return;
-      }
+    const holder = cardHolder.trim() || `${firstName} ${lastName}`.trim();
+    if (holder.length < 3) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.cardHolderRequired'),
+        message: i18n.t('customer.pleaseEnterTheCardHolder'),
+      });
+      return;
+    }
 
-      if (cardExpiry.length !== 5 || !cardExpiry.includes('/')) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.invalidExpiryDate'),
-          message: i18n.t('customer.pleaseEnterExpiryDateIn'),
-        });
-        return;
-      }
+    if (cardExpiry.length !== 5 || !cardExpiry.includes('/')) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.invalidExpiryDate'),
+        message: i18n.t('customer.pleaseEnterExpiryDateIn'),
+      });
+      return;
+    }
 
-      const expMonth = parseInt(cardExpiry.slice(0, 2), 10);
-      const expYear = 2000 + parseInt(cardExpiry.slice(3, 5), 10);
-      if (isNaN(expMonth) || expMonth < 1 || expMonth > 12) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.invalidExpiryMonth'),
-          message: i18n.t('customer.expiryMonthMustBeBetween'),
-        });
-        return;
-      }
+    const expMonth = parseInt(cardExpiry.slice(0, 2), 10);
+    const expYear = 2000 + parseInt(cardExpiry.slice(3, 5), 10);
+    if (isNaN(expMonth) || expMonth < 1 || expMonth > 12) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.invalidExpiryMonth'),
+        message: i18n.t('customer.expiryMonthMustBeBetween'),
+      });
+      return;
+    }
 
-      const now = new Date();
-      if (expYear < now.getFullYear() || (expYear === now.getFullYear() && expMonth < (now.getMonth() + 1))) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.cardExpired'),
-          message: i18n.t('customer.thisCardHasAlreadyExpired'),
-        });
-        return;
-      }
+    const now = new Date();
+    if (expYear < now.getFullYear() || (expYear === now.getFullYear() && expMonth < (now.getMonth() + 1))) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.cardExpired'),
+        message: i18n.t('customer.thisCardHasAlreadyExpired'),
+      });
+      return;
+    }
 
-      const cleanCvv = cardCvv.replace(/\D/g, '');
-      if (cleanCvv.length < 3 || cleanCvv.length > 4) {
-        setModal({
-          visible: true,
-          type: 'warning',
-          title: i18n.t('customer.invalidCvv'),
-          message: i18n.t('customer.cvvMustBe3Or'),
-        });
-        return;
-      }
+    const cleanCvv = cardCvv.replace(/\D/g, '');
+    if (cleanCvv.length < 3 || cleanCvv.length > 4) {
+      setModal({
+        visible: true,
+        type: 'warning',
+        title: i18n.t('customer.invalidCvv'),
+        message: i18n.t('customer.cvvMustBe3Or'),
+      });
+      return;
     }
 
     placingRef.current = true;
@@ -371,7 +368,8 @@ export default function CheckoutScreen({ navigation, route }: any) {
           addressLine: address.trim(),
           postalCode: postalCode.trim() || undefined,
         },
-        paymentMethod: paymentMethod === 'card' ? 'card' : 'cod',
+        // the backend takes card payments only
+        paymentMethod: 'card',
         cardHolder: cardHolder.trim() || `${firstName} ${lastName}`.trim(),
         cardNumber: cardNumber.replace(/\s/g, ''),
         expireMonth: expireMonth?.trim(),
@@ -489,55 +487,6 @@ export default function CheckoutScreen({ navigation, route }: any) {
               <Text style={[styles.cardTitle, { color: colors.text }]}>{t('customer.selectPaymentMethod')}</Text>
             </View>
 
-            {/* Payment Method Choices */}
-            <View style={styles.paymentOptions}>
-              <Squeeze
-                onPress={() => setPaymentMethod('card')}
-                style={[
-                  styles.paymentRow,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: paymentMethod === 'card' ? colors.primary : 'transparent',
-                  },
-                ]}>
-                <View style={styles.paymentRowInner}>
-                  <Icon source={creditCardBold} size={18} color={paymentMethod === 'card' ? colors.primary : colors.text} />
-                  <View style={styles.paymentTextWrap}>
-                    <Text style={[styles.paymentLabel, { color: colors.text }]}>{t('customer.creditDebitCard')}</Text>
-                    <Text style={[styles.paymentSub, { color: colors.textMuted }]}>
-                      {t('customer.instantAndSecureOnlinePayment')}
-                    </Text>
-                  </View>
-                  {paymentMethod === 'card' && <Icon source={checkCircleIcon} size={18} color={colors.primary} />}
-                </View>
-              </Squeeze>
-
-              <Squeeze
-                onPress={() => {
-                  clearCardFields();
-                  setPaymentMethod('cod');
-                }}
-                style={[
-                  styles.paymentRow,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    borderColor: paymentMethod === 'cod' ? colors.primary : 'transparent',
-                  },
-                ]}>
-                <View style={styles.paymentRowInner}>
-                  <Icon source={packageBold} size={18} color={paymentMethod === 'cod' ? colors.primary : colors.text} />
-                  <View style={styles.paymentTextWrap}>
-                    <Text style={[styles.paymentLabel, { color: colors.text }]}>{t('customer.cashOnDeliveryCod')}</Text>
-                    <Text style={[styles.paymentSub, { color: colors.textMuted }]}>
-                      {t('customer.payInCashWhenYour')}
-                    </Text>
-                  </View>
-                  {paymentMethod === 'cod' && <Icon source={checkCircleIcon} size={18} color={colors.primary} />}
-                </View>
-              </Squeeze>
-            </View>
-
-            {paymentMethod === 'card' && (
               <FadeUp duration={350} style={styles.cardFields}>
                 <View style={styles.cardHeaderRow}>
                   <Text style={[styles.cardSubTitle, { color: colors.textMuted }]}>{upper(t('customer.cardInformation'))}</Text>
@@ -601,7 +550,6 @@ export default function CheckoutScreen({ navigation, route }: any) {
                   />
                 </View>
               </FadeUp>
-            )}
           </View>
         </FadeUp>
 
@@ -744,17 +692,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
   rowField: { flex: 1 },
 
-  paymentOptions: { gap: 10 },
-  paymentRow: {
-    borderRadius: 12,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  paymentRowInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  paymentTextWrap: { flex: 1 },
-  paymentLabel: { fontFamily: fonts.bold, fontSize: 13 },
-  paymentSub: { fontFamily: fonts.regular, fontSize: 11, marginTop: 2 },
   cardFields: { marginTop: 14 },
   cardHeaderRow: {
     flexDirection: 'row',

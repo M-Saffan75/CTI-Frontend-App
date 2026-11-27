@@ -25,7 +25,7 @@ import {
   sendBold,
   shieldIcon,
 } from '@/assets/icons';
-import repairmanApi, { OfferPayload } from '@/roles/Repairman/api/repairmanApi';
+import repairmanApi, { CataloguePart, OfferPayload } from '@/roles/Repairman/api/repairmanApi';
 import { markOffersChanged } from '@/roles/Repairman/utils/offerEvents';
 import { normalizeApiError } from '@/services/apiError';
 import { formatDate } from '@/utils/dateFormat';
@@ -34,6 +34,8 @@ import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import RepairmanHeader from '../../../components/RepairmanHeader';
 import Select from '../../../components/Select';
+import PartsPickerModal from '../components/PartsPickerModal';
+import { partPrice, partsTotal } from '../utils/partsPrice';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 
@@ -124,7 +126,8 @@ export default function SendProposalScreen({ navigation, route }: any) {
 
   const [description, setDescription] = useState('');
   const [basePrice, setBasePrice] = useState('');
-  const [parts, setParts] = useState('');
+  const [parts, setParts] = useState<CataloguePart[]>([]);
+  const [partsOpen, setPartsOpen] = useState(false);
   const [timeValue, setTimeValue] = useState('2');
   const [timeUnit, setTimeUnit] = useState('Days');
   const [startDate, setStartDate] = useState('');
@@ -144,21 +147,19 @@ export default function SendProposalScreen({ navigation, route }: any) {
     message: string;
   } | null>(null);
 
-  const total = (toNumber(basePrice) || 0) + (toNumber(parts) || 0);
+  const partsCost = partsTotal(parts);
+  const total = (toNumber(basePrice) || 0) + partsCost;
   const clearError = (key: string) =>
     setErrors(prev => (prev[key] ? { ...prev, [key]: '' } : prev));
 
   const validate = () => {
     const next: Record<string, string> = {};
     const base = toNumber(basePrice);
-    const partsCost = parts.trim() ? toNumber(parts) : 0;
     const time = toNumber(timeValue);
     const start = startFromText(startDate);
 
     if (!basePrice.trim() || !Number.isFinite(base) || base <= 0)
       next.basePrice = i18n.t('repairmanMsg.priceRequired');
-    if (!Number.isFinite(partsCost) || partsCost < 0)
-      next.parts = i18n.t('repairmanMsg.partsNegative');
     if (!timeValue.trim() || !Number.isFinite(time) || time < MIN_TIME) {
       next.time = i18n.t('repairmanMsg.timeMin', { min: MIN_TIME });
     }
@@ -183,12 +184,14 @@ export default function SendProposalScreen({ navigation, route }: any) {
     if (!validate()) return;
 
     const start = startFromText(startDate) as Date;
-    const partsCost = parts.trim() ? toNumber(parts) : 0;
     const payload: OfferPayload = {
+      // the server prices the parts from the catalogue itself
+      requiredParts: parts.map(p => p._id),
+      isPartRequired: parts.length > 0,
       pricing: {
         basePrice: toNumber(basePrice),
         partsEstimate: partsCost,
-        totalPrice: toNumber(basePrice) + partsCost,
+        totalPrice: total,
         currency: 'TRY',
       },
       estimatedTime: { value: toNumber(timeValue), unit: TIME_UNITS[timeUnit] },
@@ -358,27 +361,18 @@ export default function SendProposalScreen({ navigation, route }: any) {
               </View>
               <FieldError text={errors.basePrice} />
 
-              <Text
-                style={[styles.label, styles.gap, { color: colors.textMuted }]}
-              >
-                {t('repairman.partsCostOptional')}
-              </Text>
-              <View style={rowStyle('parts')}>
-                <Text style={[styles.currency, { color: colors.textMuted }]}>
-                  {currencySymbol()}
-                </Text>
-                <TextInput
-                  value={parts}
-                  onChangeText={text => {
-                    setParts(text);
-                    clearError('parts');
-                  }}
-                  placeholder="0.00"
-                  placeholderTextColor={colors.textMuted}
-                  keyboardType="decimal-pad"
-                  style={inputStyle}
-                />
-              </View>
+              <Text style={[styles.label, styles.gap, { color: colors.textMuted }]}>{t('flow.parts.title')}</Text>
+              <Text style={[styles.hint, styles.partsHint, { color: colors.textMuted }]}>{t('flow.parts.hint')}</Text>
+              {parts.map(part => (
+                <View key={part._id} style={styles.partRow}>
+                  <Text style={[styles.partName, { color: colors.text }]}>{part.name}</Text>
+                  <Text style={[styles.partName, styles.partPrice, { color: colors.text }]}>{formatMoney(partPrice(part))}</Text>
+                  <TouchableOpacity hitSlop={8} onPress={() => setParts(prev => prev.filter(p => p._id !== part._id))}>
+                    <Text style={[styles.partRemove, { color: colors.error }]}>{t('flow.parts.remove')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+              <Button title={t('flow.parts.add')} variant="outline" size="sm" onPress={() => setPartsOpen(true)} />
               <FieldError text={errors.parts} />
 
               <View
@@ -573,6 +567,16 @@ export default function SendProposalScreen({ navigation, route }: any) {
         </ScrollView>
       </KeyboardSafeView>
 
+      <PartsPickerModal
+        visible={partsOpen}
+        selected={parts}
+        onDone={next => {
+          setParts(next);
+          clearError('parts');
+          setPartsOpen(false);
+        }}
+      />
+
       <DatePickerModal
         visible={datePickerOpen}
         title={t('repairman.canStartBy')}
@@ -656,6 +660,11 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   hint: { fontFamily: fonts.regular, fontSize: 11, marginTop: 6 },
+  partsHint: { marginTop: 0, marginBottom: 8 },
+  partRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  partName: { flex: 1, fontFamily: fonts.regular, fontSize: 13 },
+  partPrice: { flex: 0, fontFamily: fonts.bold },
+  partRemove: { fontFamily: fonts.bold, fontSize: 12 },
 
   totalRow: {
     flexDirection: 'row',

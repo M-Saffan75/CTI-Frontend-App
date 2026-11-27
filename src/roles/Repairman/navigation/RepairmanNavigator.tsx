@@ -38,6 +38,7 @@ import TermsScreen from '@/features/Legal/screens/TermsScreen';
 import ProfileScreen from '../features/Profile/screens/ProfileScreen';
 import ServiceCatalogScreen from '../features/ServiceCatalog/screens/ServiceCatalogScreen';
 import DisputesScreen from '../features/Disputes/screens/DisputesScreen';
+import ServiceRequestsScreen from '@/features/ServiceBooking/screens/ServiceRequestsScreen';
 import DisputeDetailScreen from '../features/Disputes/screens/DisputeDetailScreen';
 import ChangePasswordScreen from '@/features/Profile/screens/ChangePasswordScreen';
 
@@ -124,6 +125,9 @@ export default function RepairmanNavigator({ onLogout }) {
           <Stack.Screen name="Checkout" component={CheckoutScreen} />
           <Stack.Screen name="Wishlist" component={WishlistScreen} />
           <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="ServiceRequests">
+            {props => <ServiceRequestsScreen {...props} role="repairman" />}
+          </Stack.Screen>
           <Stack.Screen
             name="ServiceCatalog"
             component={ServiceCatalogScreen}

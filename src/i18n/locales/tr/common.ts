@@ -38,7 +38,7 @@ const common: typeof enCommon = {
     nameRequired: 'Ad gerekli',
     nameFull: 'Adınızı ve soyadınızı girin',
     phoneRequired: 'Telefon numarası gerekli',
-    phoneInvalid: 'Geçerli bir telefon numarası girin',
+    phoneInvalid: 'Türkiye cep telefonu numarası girin, örn. +90 555 123 45 67',
     emailRequired: 'E-posta gerekli',
     emailInvalid: 'Geçerli bir e-posta girin',
     emailOrPhoneRequired: 'E-posta veya telefon gerekli',

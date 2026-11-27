@@ -309,7 +309,6 @@ const repairmanAuto = {
     explainHowYouWillApproach: 'Explain how you will approach this repair and why you are the right person for the job...',
     pricingDetails: 'Pricing Details',
     baseServicePrice: 'Base Service Price',
-    partsCostOptional: 'Parts cost (optional)',
     timelineAndWarranty: 'Timeline & Warranty',
     estimatedTime2: 'Estimated Time',
     canStartBy: 'Can start by',
