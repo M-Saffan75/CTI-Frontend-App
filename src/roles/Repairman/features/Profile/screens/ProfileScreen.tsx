@@ -7,6 +7,7 @@ import { useOffersChangedChecker } from '@/roles/Repairman/utils/offerEvents';
 import useRefreshOnActive from '@/utils/useRefreshOnActive';
 
 import AlertModal from '@/components/AlertModal';
+import EditProfileModal from '../components/EditProfileModal';
 import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
@@ -95,6 +96,8 @@ export default function RepairmanProfileScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [linkFailed, setLinkFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [savedMsg, setSavedMsg] = useState('');
 
   const load = useCallback(async (mode: 'first' | 'refresh' | 'silent' = 'first') => {
     if (mode === 'refresh') setRefreshing(true);
@@ -167,7 +170,7 @@ export default function RepairmanProfileScreen({ navigation }: any) {
           <View style={styles.circle} />
         )}
         <Text style={[styles.topTitle, { color: colors.text }]}>{t('repairman.profile')}</Text>
-        <Squeeze onPress={openEditOnWebsite} scale={0.9}>
+        <Squeeze onPress={() => setEditing(true)} scale={0.9} disabled={!user}>
           <View
             style={[
               styles.circle,
@@ -393,7 +396,7 @@ export default function RepairmanProfileScreen({ navigation }: any) {
           </Card>
 
           <Card icon={envelopeBold} title={t('repairman.accountInformation')}>
-            <Row label={t('repairman.accountStatus')} value={user.status} />
+            <Row label={t('repairman.accountStatus')} value={user.status ? t(`profile.status.${user.status}`, { defaultValue: user.status }) : ''} />
             <Row label={t('repairman.memberSince')} value={formatDate(user.createdAt)} />
             <Row label={t('repairman.lastUpdate')} value={formatDate(user.profileLastUpdated || user.updatedAt)} />
             <Row label={t('repairman.pickupService')} value={rp.pickupService ? t('repairman.available') : t('repairman.notAvailable')} />
@@ -410,12 +413,39 @@ export default function RepairmanProfileScreen({ navigation }: any) {
             </View>
           </Card>
 
-          <Button title={t('repairman.editProfileOnTheWebsite')} variant="soft" onPress={openEditOnWebsite} />
+          <Button title={t('repairmanMsg.profileEdit.title')} onPress={() => setEditing(true)} />
+          <Button
+            title={t('repairman.editProfileOnTheWebsite')}
+            variant="soft"
+            style={styles.gapTop}
+            onPress={openEditOnWebsite}
+          />
           <Text style={[styles.muted, styles.note, { color: colors.textMuted }]}>
             {t('repairman.profileDetailsAndDocumentsAre')}
           </Text>
         </ScrollView>
       ) : null}
+
+      {user ? (
+        <EditProfileModal
+          visible={editing}
+          profile={user}
+          onClose={() => setEditing(false)}
+          onSaved={message => {
+            setEditing(false);
+            setSavedMsg(message);
+            load('silent');
+          }}
+        />
+      ) : null}
+
+      <AlertModal
+        visible={Boolean(savedMsg)}
+        type="success"
+        title={t('common.success')}
+        message={savedMsg}
+        onClose={() => setSavedMsg('')}
+      />
 
       <AlertModal
         visible={linkFailed}

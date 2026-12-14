@@ -8,7 +8,7 @@ import Input from '@/components/Input';
 import PasswordStrength from '@/components/PasswordStrength';
 import AlertModal from '@/components/AlertModal';
 import { FadeUp } from '@/animations';
-import { googleIcon, sellerIcon } from '@/assets/icons';
+import { sellerIcon } from '@/assets/icons';
 import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import {
@@ -171,24 +171,6 @@ export default function SignUpScreen({ navigation }: any) {
         />
       </FadeUp>
 
-      <FadeUp delay={400} duration={700}>
-        <View style={styles.divider}>
-          <View style={[styles.line, { backgroundColor: colors.border }]} />
-          <Text style={[styles.dividerText, { color: colors.textMuted }]}>{t('sellerAuto.or')}</Text>
-          <View style={[styles.line, { backgroundColor: colors.border }]} />
-        </View>
-
-        <Button
-          title={t('sellerAuto.google')}
-          variant="soft"
-          size="lg"
-          icon={googleIcon}
-          iconPosition="left"
-          tintIcon={false}
-          style={styles.social}
-        />
-      </FadeUp>
-
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: colors.textMuted }]}>
           {t('customerMsg.haveAccount')}{' '}
@@ -222,15 +204,6 @@ const styles = StyleSheet.create({
   roleBadgeText: { fontFamily: fonts.regular, fontSize: 13 },
   field: { marginTop: 18 },
   button: { marginTop: 24 },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: 24,
-  },
-  line: { flex: 1, height: 1 },
-  dividerText: { flexShrink: 1, fontFamily: fonts.regular, fontSize: 14 },
-  social: { marginTop: 24 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',

@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/components/Icon';
 import Button from '@/components/Button';
-import AuthService from '@/services/authService';
 import Squeeze from '@/components/Squeeze';
 import CtiLoader from '@/components/CtiLoader';
 import AlertModal, { AlertModalType } from '@/components/AlertModal';
@@ -207,11 +206,7 @@ export default function WishlistScreen({ navigation }: any) {
             <Button
               title={t('customer.exploreProducts')}
               size="sm"
-              onPress={() =>
-                AuthService.getCachedRole() === 'customer'
-                  ? navigation.navigate('Home', { screen: 'ProductTab' })
-                  : navigation.navigate('Products')
-              }
+              onPress={() => navigation.navigate('Home', { screen: 'ProductTab' })}
               style={{ marginTop: 6 }}
             />
           </View>

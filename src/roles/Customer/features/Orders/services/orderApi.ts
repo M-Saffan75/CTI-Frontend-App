@@ -136,11 +136,12 @@ export function mapBackendToOrder(raw: any, isRefurbished = false): MobileOrder 
       variantTitle = item.variantTitle;
     }
 
+    // Refurbished orders show the product photo (same as the website); variant photos can be a different device
+    const variantImages = [item.variantId?.images, item.variant?.images];
+    const productImages = [prod?.images];
     const imgUrl =
       pickImageUrl(
-        item.variantId?.images,
-        item.variant?.images,
-        prod?.images,
+        ...(isRefurbished ? [...productImages, ...variantImages] : [...variantImages, ...productImages]),
         prod?.image,
         prod?.thumbnail,
         item.image,
@@ -351,40 +352,6 @@ export async function cancelCustomerOrder(
     // the ApiError already carries the backend message
     throw err;
   }
-}
-
-/**
- * 4. Create Order (Checkout)
- */
-export async function createCustomerOrderApi(payload: {
-  shippingAddress: {
-    fullName: string;
-    phone: string;
-    country?: string;
-    countryCode?: string;
-    state?: string;
-    stateCode?: string;
-    city: string;
-    area?: string;
-    addressLine: string;
-    postalCode?: string;
-  };
-  paymentMethod?: string;
-  cardHolder?: string;
-  cardNumber?: string;
-  expireMonth?: string;
-  expireYear?: string;
-  cvc?: string;
-  items?: Array<{ productId: string; variantId?: string; quantity: number }>;
-  cartId?: string;
-  sellerId?: string;
-  isRefurbished?: boolean;
-}): Promise<any> {
-  const { isRefurbished, ...body } = payload;
-  const endpoint = isRefurbished ? '/refurbished/orders/create' : '/e-commerce/orders/create';
-  // Errors are not wrapped, so the screen can tell "refused" from "no answer" (isNetworkError / isTimeout)
-  const res = await apiClient.post(endpoint, body);
-  return res.data;
 }
 
 /**

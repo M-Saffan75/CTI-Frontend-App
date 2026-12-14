@@ -51,3 +51,47 @@ Rules
 - [x] 23. Repairman: incoming requests (accept, decline); needs device test
 - [x] 24. Menu entries and notifications for booking requests; needs device test
 - [x] 25. Checks, walkthrough, PROJECT_MAP, device test list; needs device test
+
+## App against backend `main` (27 Nov commit)
+
+- [x] 26. Product review: delete button removed (backend has no edit or delete); needs device test
+- [x] 27. A customer who already reviewed sees their review, not the form; needs device test
+- [x] 28. Chat online / offline from the server's real events and fields; needs device test
+- [x] 29. New notification types: labels, open button, live order refresh; needs device test
+
+## Register screens
+
+- [x] 30. "Continue with Google" removed from the Customer, Repairman and Seller register screens (button, "Or" line, unused texts and icon); needs device test
+
+## Local backend testing
+
+- [x] 31. Local tbt-server started on port 8000 (backend files not changed); needs device test
+- [x] 32. App points to the local server; live URL commented out in `src/constants/config.ts`; needs device test
+
+## All payments through iyzico (backend `new-work`, 28 Nov commits)
+
+- [x] 33. Product and refurbished orders paid on the iyzico hosted page (start, page, confirm, order); card fields removed from the app; one marketplace payment confirmed on device by the user (30 Nov), cart and refurbished orders need device test
+- [x] 34. Every result handled: placed, failed, still verifying, refunded, on hold, already paid, earlier payment still processing, no internet, leaving the page, double tap, total changed; needs device test
+- [x] 35. Backend checked: which payments use the iyzico hosted page; needs device test
+- [x] 36. Repairman reviews show the customer photo; needs device test
+- [x] 37. Order placed, refund and shipment notifications: name, open button, order list refresh; needs device test
+- [x] 38. Sell device form: phone and address rules match the backend; needs device test
+- [x] 39. Seller: a shipped order cannot be cancelled; needs device test
+- [x] 40. Checks, walkthrough, PROJECT_MAP, device test list (tsc, lint 0 errors, jest 51 tests, Android bundle); needs device test
+
+## Phone country code in payment forms
+
+- [x] 41. Product checkout, repair payment and sell device form show a fixed +90; only the 10 digits are typed, saved numbers are filled in; needs device test
+
+## Press effect (trial on the bottom bar)
+
+- [x] 42. Bottom tab bounce reduced: squeeze 0.96 instead of 0.9, the same spring as the dialog buttons, so a very small bounce remains; needs device test
+- [x] 43. Own push effect on the bottom tabs: felt laggy to the user, removed (replaced by 45)
+- [x] 44. Only the bottom bar changes; the rest of the app waits for the user's approval; needs device test
+- [x] 45. Bottom tabs use the same press animation as the logout dialog buttons, in all three roles; needs device test
+
+## Repairman has no shop (backend: only a customer can order)
+
+- [x] 46. Repairman: no cart or wishlist icons on Blogs, blog detail, course detail and the sell device screens; needs device test
+- [x] 47. Repairman: shop, cart, checkout and wishlist screens removed from the navigator; Academy stays (courses are real data, nothing to buy); needs device test
+- [x] 48. Customer shop unchanged; needs device test

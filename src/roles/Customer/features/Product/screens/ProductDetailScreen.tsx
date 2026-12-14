@@ -27,7 +27,6 @@ import {
   shieldIcon,
   shoppingCartExtra,
   starExtra,
-  trashBold,
   videoBold,
 } from '@/assets/icons';
 import { ctiLogo } from '@/assets/images';
@@ -36,12 +35,11 @@ import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import { useWishlist } from '../../../context/WishlistContext';
 import { useCart } from '../../../context/CartContext';
-import AuthService from '@/services/authService';
 import KeyboardSafeView from '@/components/KeyboardSafeView';
 import { normalizeApiError } from '@/services/apiError';
 import {
   checkReviewEligibilityApi,
-  deleteProductReviewApi,
+  ReviewEligibility,
   getEcomProductDetail,
   getEcomProducts,
   getProductReviewsApi,
@@ -169,22 +167,12 @@ export default function ProductDetailScreen({ navigation, route }: any) {
   const [reviewVideo, setReviewVideo] = useState<any>(null);
   const [reviewsList, setReviewsList] = useState<any[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   // null = not known yet / the check failed; the backend only allows a review after a delivered order
   const [canReview, setCanReview] = useState<boolean | null>(null);
+  // the backend takes one review per product and has no edit or delete
+  const [myReview, setMyReview] = useState<ReviewEligibility['review']>(null);
   const [reviewsFailed, setReviewsFailed] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  // Load current user ID for review owner actions
-  useEffect(() => {
-    AuthService.getStoredSession()
-      .then(session => {
-        const uid = session?.user?._id || session?.user?.id;
-        if (uid) setCurrentUserId(String(uid));
-      })
-      .catch(() => {});
-  }, []);
 
   // AlertModal State
   const [modal, setModal] = useState<{
@@ -239,9 +227,12 @@ export default function ProductDetailScreen({ navigation, route }: any) {
         }
 
         // The review form is only for customers with a delivered order of this product
-        checkReviewEligibilityApi(liveProd.slug || lookupKey)
-          .then(setCanReview)
-          .catch(() => setCanReview(null));
+        setCanReview(null);
+        setMyReview(null);
+        checkReviewEligibilityApi(liveProd.slug || lookupKey).then(answer => {
+          setCanReview(answer ? answer.canReview : null);
+          setMyReview(answer?.review || null);
+        });
 
         // Related products: other products of the same category
         if (liveProd.categoryId) {
@@ -511,6 +502,7 @@ export default function ProductDetailScreen({ navigation, route }: any) {
           title: i18n.t('customer.reviewSubmitted'),
           message: res.message || i18n.t('customer.thankYouYourReviewHas'),
         });
+        setMyReview(res.data || { rating: myRating, comment: reviewText.trim() });
         setMyRating(0);
         setReviewText('');
         setReviewPhoto(null);
@@ -534,7 +526,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
             if (live) setProduct(live);
           })
           .catch(() => {});
-        setCanReview(false);
       } else {
         setModal({
           visible: true,
@@ -552,37 +543,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
       });
     } finally {
       setSubmittingReview(false);
-    }
-  };
-
-  const handleDeleteReview = async (reviewId: string) => {
-    const lookupKey = product?.slug || productSlug || product?.id || productId;
-    if (!lookupKey || !reviewId || deletingReviewId) return;
-
-    try {
-      setDeletingReviewId(reviewId);
-      await deleteProductReviewApi(lookupKey, reviewId);
-      setReviewsList(prev => prev.filter(r => r._id !== reviewId));
-      setModal({
-        visible: true,
-        type: 'success',
-        title: i18n.t('customer.reviewDeleted'),
-        message: i18n.t('customer.yourReviewHasBeenRemoved'),
-      });
-      getEcomProductDetail(lookupKey)
-        .then(live => {
-          if (live) setProduct(live);
-        })
-        .catch(() => {});
-    } catch (err: any) {
-      setModal({
-        visible: true,
-        type: 'error',
-        title: i18n.t('customer.deleteFailed'),
-        message: err?.message || i18n.t('customer.couldNotDeleteReview'),
-      });
-    } finally {
-      setDeletingReviewId(null);
     }
   };
 
@@ -1057,8 +1017,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
               reviewsList.map((item, reviewIndex) => {
                 const authorName = item.userId?.name || t('glossary.customer');
                 const firstLetter = upper(authorName.charAt(0));
-                const isOwner =
-                  currentUserId && item.userId?._id && String(item.userId._id) === String(currentUserId);
                 const reviewDate = item.createdAt
                   ? new Date(item.createdAt).toLocaleDateString(getLocaleTag())
                   : '';
@@ -1098,19 +1056,6 @@ export default function ProductDetailScreen({ navigation, route }: any) {
                             />
                           ))}
                         </View>
-                        {isOwner && (
-                          <TouchableOpacity
-                            onPress={() => handleDeleteReview(item._id)}
-                            disabled={deletingReviewId === item._id}
-                            style={styles.deleteReviewBtn}
-                          >
-                            <Icon
-                              source={trashBold}
-                              size={15}
-                              color={deletingReviewId === item._id ? colors.textMuted : colors.error}
-                            />
-                          </TouchableOpacity>
-                        )}
                       </View>
                     </View>
 
@@ -1136,7 +1081,22 @@ export default function ProductDetailScreen({ navigation, route }: any) {
           </View>
         </FadeUp>
 
-        {canReview !== true ? (
+        {myReview ? (
+          <FadeUp delay={470} duration={450}>
+            <View style={[styles.reviewFormCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <Text style={[styles.cardHeading, { color: colors.text }]}>{t('flow.productReview.done')}</Text>
+              <View style={styles.stars}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <Icon key={n} source={starExtra} size={20} color={n <= Number(myReview.rating || 0) ? colors.primary : colors.border} />
+                ))}
+              </View>
+              {myReview.comment ? (
+                <Text style={[styles.reviewComment, { color: colors.text }]}>{myReview.comment}</Text>
+              ) : null}
+              <Text style={[styles.cardSubheading, { color: colors.textMuted }]}>{t('flow.productReview.once')}</Text>
+            </View>
+          </FadeUp>
+        ) : canReview !== true ? (
           <FadeUp delay={470} duration={450}>
             <View style={[styles.reviewFormCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Text style={[styles.cardHeading, { color: colors.text }]}>{t('reviewModal.title')}</Text>
@@ -1614,10 +1574,6 @@ const styles = StyleSheet.create({
   reviewStarsRow: {
     flexDirection: 'row',
     gap: 2,
-  },
-  deleteReviewBtn: {
-    padding: 4,
-    borderRadius: 6,
   },
   reviewComment: {
     fontFamily: fonts.regular,

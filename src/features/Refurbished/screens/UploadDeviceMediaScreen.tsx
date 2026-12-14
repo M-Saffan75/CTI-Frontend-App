@@ -29,6 +29,9 @@ import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import { upper } from '@/i18n/locale';
 
+const MAX_PICS = 5;
+const MAX_VIDS = 1;
+
 export default function UploadDeviceMediaScreen({ navigation, route }: any) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -63,7 +66,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
   });
 
   const handlePickPicture = () => {
-    if (images.length >= 10) {
+    if (images.length >= MAX_PICS) {
       setModal({
         visible: true,
         type: 'warning',
@@ -76,7 +79,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
     launchImageLibrary(
       {
         mediaType: 'photo',
-        selectionLimit: 10 - images.length,
+        selectionLimit: MAX_PICS - images.length,
       },
       response => {
         if (response.didCancel) return;
@@ -94,7 +97,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
         if (assets.length > 0) {
           setImages(prev => {
             const updated = [...prev, ...assets];
-            return updated.slice(0, 10);
+            return updated.slice(0, MAX_PICS);
           });
         }
       },
@@ -102,7 +105,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
   };
 
   const handlePickVideo = () => {
-    if (videos.length >= 3) {
+    if (videos.length >= MAX_VIDS) {
       setModal({
         visible: true,
         type: 'warning',
@@ -115,7 +118,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
     launchImageLibrary(
       {
         mediaType: 'video',
-        selectionLimit: 3 - videos.length,
+        selectionLimit: MAX_VIDS - videos.length,
       },
       response => {
         if (response.didCancel) return;
@@ -133,7 +136,7 @@ export default function UploadDeviceMediaScreen({ navigation, route }: any) {
         if (assets.length > 0) {
           setVideos(prev => {
             const updated = [...prev, ...assets];
-            return updated.slice(0, 3);
+            return updated.slice(0, MAX_VIDS);
           });
         }
       },

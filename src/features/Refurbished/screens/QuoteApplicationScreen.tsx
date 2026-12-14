@@ -30,6 +30,7 @@ import KeyboardSafeView from '@/components/KeyboardSafeView';
 import CtiVerifiedSellCard from '../components/CtiVerifiedSellCard';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
+import { isTurkishPhone, nationalDigits } from '@/utils/turkey';
 
 export default function QuoteApplicationScreen({ navigation, route }: any) {
   const { t } = useTranslation();
@@ -66,7 +67,8 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
         if (u) {
           if (u.name) setFullName(u.name);
           if (u.email) setEmail(u.email);
-          if (u.phone || u.phoneNumber) setPhone(u.phone || u.phoneNumber);
+          const saved = u.phone || u.phoneNumber || '';
+          if (isTurkishPhone(saved)) setPhone(nationalDigits(saved));
           if (u.address) setAddress(u.address);
           if (u.iban) setIban(u.iban);
           if (u.trIdNumber) setIdNumber(u.trIdNumber);
@@ -101,9 +103,7 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
   };
 
   const handlePhoneChange = (text: string) => {
-    // Only numbers allowed, max 11 digits (e.g. 05XX XXX XX XX or 5XX XXX XX XX)
-    const clean = text.replace(/[^\d]/g, '').substring(0, 11);
-    setPhone(clean);
+    setPhone(nationalDigits(text));
   };
 
   const handleIdChange = (text: string) => {
@@ -112,7 +112,7 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
   };
 
   const handleSubmit = async () => {
-    if (!fullName.trim()) {
+    if (fullName.trim().length < 2) {
       setModal({
         visible: true,
         type: 'warning',
@@ -143,7 +143,7 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
       return;
     }
 
-    if (cleanPhone.length < 10 || cleanPhone.length > 11) {
+    if (!isTurkishPhone(cleanPhone)) {
       setModal({
         visible: true,
         type: 'warning',
@@ -164,7 +164,7 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
       return;
     }
 
-    if (!address.trim()) {
+    if (address.trim().length < 5) {
       setModal({
         visible: true,
         type: 'warning',
@@ -265,12 +265,12 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
       // Customer fields matching Next.js / backend controller
       formData.append('name', fullName.trim());
       formData.append('email', email.trim());
-      formData.append('phone', phone.trim());
+      formData.append('phone', `+90${phone}`);
       formData.append('trIdNumber', cleanId);
       formData.append('address', address.trim());
       formData.append('iban', cleanIban);
 
-      // Binary Pictures (max 10)
+      // Binary Pictures (max 5)
       images.forEach((file: any, index: number) => {
         let uri = typeof file === 'string' ? file : file?.uri;
         if (!uri) return;
@@ -291,7 +291,7 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
         } as any);
       });
 
-      // Binary Videos (max 3)
+      // Binary Videos (max 1)
       videos.forEach((file: any, index: number) => {
         let uri = typeof file === 'string' ? file : file?.uri;
         if (!uri) return;
@@ -427,22 +427,19 @@ export default function QuoteApplicationScreen({ navigation, route }: any) {
                   {t('customerMsg.digitsCount', { count: phone.length })}
                 </Text>
               </View>
-              <TextInput
-                value={phone}
-                onChangeText={handlePhoneChange}
-                placeholder={t('customer.n05xxXxxXxXx')}
-                keyboardType="phone-pad"
-                maxLength={11}
-                placeholderTextColor={colors.textMuted + '88'}
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.surfaceAlt,
-                    color: colors.text,
-                    borderColor: colors.border + '33',
-                  },
-                ]}
-              />
+              <View
+                style={[styles.phoneRow, { backgroundColor: colors.surfaceAlt, borderColor: colors.border + '33' }]}>
+                <Text style={[styles.phoneText, { color: colors.text }]}>+90</Text>
+                <TextInput
+                  value={phone}
+                  onChangeText={handlePhoneChange}
+                  placeholder="532 123 45 67"
+                  keyboardType="phone-pad"
+                  maxLength={20}
+                  placeholderTextColor={colors.textMuted + '88'}
+                  style={[styles.phoneText, styles.phoneInput, { color: colors.text }]}
+                />
+              </View>
             </View>
 
             {/* Address */}
@@ -672,6 +669,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: fonts.regular,
   },
+  phoneRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+  },
+  phoneText: { fontFamily: fonts.regular, fontSize: 14 },
+  phoneInput: { flex: 1, padding: 0 },
   submitBtn: {
     height: 48,
     borderRadius: 12,

@@ -749,11 +749,16 @@ export async function getProductReviewsApi(slugOrId: string): Promise<any[]> {
 /**
  * 13. Check Review Eligibility (/e-commerce/products/:slug/review-eligibility)
  */
-// null means the answer is unknown (the request failed)
-export async function checkReviewEligibilityApi(slugOrId: string): Promise<boolean | null> {
+// null means the answer is unknown (the request failed). review = what this customer already wrote
+export interface ReviewEligibility {
+  canReview: boolean;
+  review: { rating?: number; comment?: string } | null;
+}
+
+export async function checkReviewEligibilityApi(slugOrId: string): Promise<ReviewEligibility | null> {
   try {
     const res = await apiClient.get(`/e-commerce/products/${slugOrId}/review-eligibility`);
-    return Boolean(res.data?.success && res.data?.canReview);
+    return { canReview: Boolean(res.data?.success && res.data?.canReview), review: res.data?.review || null };
   } catch {
     return null;
   }
@@ -834,25 +839,9 @@ export async function submitProductReviewApi(
   }
 }
 
-/**
- * 15. Delete Product Review (/e-commerce/products/:slug/reviews/:reviewId)
- */
-export async function deleteProductReviewApi(
-  slugOrId: string,
-  reviewId: string,
-): Promise<{ success: boolean; message?: string }> {
-  try {
-    const res = await apiClient.delete(`/e-commerce/products/${slugOrId}/reviews/${reviewId}`);
-    return { success: Boolean(res.data?.success), message: res.data?.message };
-  } catch (err: any) {
-    const errorMsg =
-      err?.response?.data?.message ||
-      err?.response?.data?.error ||
-      err?.message ||
-      i18n.t('customer.failedToDeleteReview');
-    throw new Error(errorMsg);
-  }
+// Districts the courier accepts for a province (public, no login). The static list has names that are not districts.
+export async function fetchDistrictsApi(province: string): Promise<string[]> {
+  const res = await apiClient.get('/e-commerce/geo/districts', { params: { province } });
+  const list = res.data?.data;
+  return Array.isArray(list) ? list.filter((n: any) => typeof n === 'string' && n.trim()) : [];
 }
-
-
-

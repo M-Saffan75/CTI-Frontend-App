@@ -243,7 +243,7 @@ export async function fetchUserProfileApi(): Promise<ProfileData> {
       lastUpdate: merged.profileLastUpdated || merged.updatedAt || '',
       emailVerified: Boolean(merged.isEmailVerified),
       profileCompleted: Boolean(merged.isProfileComplete),
-      status: merged.status || 'approved',
+      status: merged.status || '',
       disputeStats: merged.disputeStats || undefined,
       bankDetailsCompleted: false,
       specialization: [],

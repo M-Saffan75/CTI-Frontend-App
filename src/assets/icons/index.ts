@@ -233,7 +233,6 @@ export const expireTimeIcon = require('./extra-icons/expire-time.png');
 
 // Multi-colour, not silhouettes — do not tint these.
 export const colorPaletteIcon = require('./extra-icons/color-palette.png');
-export const googleIcon = require('./extra-icons/google.png');
 export const facebookIcon = require('./extra-icons/facebook.png');
 export const twitterIcon = require('./extra-icons/twitter.png');
 export const linkedinIcon = require('./extra-icons/linkedin.png');

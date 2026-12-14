@@ -17,6 +17,23 @@ export interface NotificationAction {
 }
 
 const TYPE_KEYS: string[] = [
+  'order_delivered',
+  'refund_sent',
+  'refund_pending',
+  'shipment_created',
+  'ecom_order_status',
+  'ecom_new_review',
+  'refurbished_new_review',
+  'refurbished_return_requested',
+  'refurbished_return_status',
+  'refurbished_product_status',
+  'refurbished_query_status',
+  'seller_invoice',
+  'seller_withdraw_status',
+  'seller_kyc',
+  'seller_account',
+  'seller_ad',
+  'seller_earning_released',
   'service_request_new',
   'service_request_accepted',
   'service_request_rejected',
@@ -167,6 +184,9 @@ const WITHDRAWAL = [
   'withdrawal_rejected',
 ];
 const CUSTOMER_ORDER = [
+  'new_order',
+  'refund_sent',
+  'refund_pending',
   'order_status_update',
   'ecom_order_cancelled',
   'new_refurbished_order',
@@ -174,6 +194,8 @@ const CUSTOMER_ORDER = [
   'refurbished_order_status',
   'refurbished_order_cancelled',
   'ecom_return_status',
+  'order_delivered',
+  'refurbished_return_status',
 ];
 const SELL_REQUEST = [
   'new_sell_request',
@@ -182,6 +204,16 @@ const SELL_REQUEST = [
   'sell_request_offer_rejected',
   'refurbish_offer',
 ];
+
+// Seller notifications that open one of the seller tabs
+const SELLER_TAB: Record<string, { tab: 'Reviews' | 'Invoices' | 'Wallet' | 'Ads'; label: string }> = {
+  ecom_new_review: { tab: 'Reviews', label: 'flow.notify.viewReviews' },
+  refurbished_new_review: { tab: 'Reviews', label: 'flow.notify.viewReviews' },
+  seller_invoice: { tab: 'Invoices', label: 'flow.notify.viewInvoices' },
+  seller_withdraw_status: { tab: 'Wallet', label: 'repairman.openWallet' },
+  seller_earning_released: { tab: 'Wallet', label: 'repairman.openWallet' },
+  seller_ad: { tab: 'Ads', label: 'flow.notify.viewAds' },
+};
 
 // Where the "open" button of the detail modal goes, for the role that is logged in
 export function getNotificationAction(
@@ -244,6 +276,23 @@ export function getNotificationAction(
   }
 
   if (role === ROLES.SELLER) {
+    // newer notifications carry only a website link such as /seller/order/<id>
+    const link = String(data.link || '');
+    if (
+      type === 'ecom_order_status' ||
+      type === 'shipment_created' ||
+      (type === 'ecom_return_status' && link.includes('/order'))
+    ) {
+      const orderId = link.match(/\/seller\/order\/([a-f0-9]{24})/i)?.[1];
+      if (orderId) {
+        return { label: i18n.t('repairman.viewOrder'), run: nav => nav?.navigate('SellerOrderDetail', { orderId }) };
+      }
+    }
+    const tab = SELLER_TAB[type];
+    if (tab) return { label: i18n.t(tab.label), run: nav => openSellerTab(nav, tab.tab) };
+    if (type === 'seller_kyc' || type === 'seller_account') {
+      return { label: i18n.t('flow.notify.viewProfile'), run: nav => nav?.navigate('Profile') };
+    }
     if (SELLER_ORDER.includes(type) && has(data.orderId)) {
       return {
         label: i18n.t('repairman.viewOrder'),
@@ -254,7 +303,7 @@ export function getNotificationAction(
     if (SELLER_RETURN.includes(type))
       return {
         label: i18n.t('repairman.viewReturns'),
-        run: nav => openSellerTab(nav, 'Reported'),
+        run: nav => nav?.navigate('ReturnRequests'),
       };
     if (SELLER_ENQUIRY.includes(type))
       return {

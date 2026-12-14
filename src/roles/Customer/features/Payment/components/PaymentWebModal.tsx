@@ -9,15 +9,15 @@ import KeyboardSafeView from '@/components/KeyboardSafeView';
 import ErrorState from '@/components/states/ErrorState';
 import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
-import { PageResult, pageResult } from '../utils/paymentRules';
 
-interface Props {
+interface Props<T> {
   url: string; // Iyzico hosted checkout page; empty = closed
-  onFinish: (result: PageResult | null) => void;
+  read: (url: string) => T | null; // recognises the page the server sends the customer back to
+  onFinish: (result: T | null) => void;
 }
 
 // Card details and 3D Secure live inside this page only. Nothing typed here is read by the app.
-export default function PaymentWebModal({ url, onFinish }: Props) {
+export default function PaymentWebModal<T>({ url, read, onFinish }: Props<T>) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -33,7 +33,7 @@ export default function PaymentWebModal({ url, onFinish }: Props) {
     }
   }, [url]);
 
-  const finish = (result: PageResult | null) => {
+  const finish = (result: T | null) => {
     if (done.current) return;
     done.current = true;
     setLeaving(false);
@@ -42,7 +42,7 @@ export default function PaymentWebModal({ url, onFinish }: Props) {
 
   // true = let the web view load it
   const allow = (target: string) => {
-    const result = pageResult(target);
+    const result = read(target);
     if (result) {
       finish(result);
       return false;
@@ -74,10 +74,15 @@ export default function PaymentWebModal({ url, onFinish }: Props) {
                 originWhitelist={['*']}
                 onShouldStartLoadWithRequest={request => allow(request.url)}
                 onNavigationStateChange={state => {
-                  const result = pageResult(state.url);
+                  const result = read(state.url);
                   if (result) finish(result);
                 }}
-                onError={() => setFailed(true)}
+                onError={event => {
+                  // the website we are sent back to may be unreachable: its address is still the answer
+                  const result = read(event.nativeEvent.url);
+                  if (result) finish(result);
+                  else setFailed(true);
+                }}
                 javaScriptEnabled
                 domStorageEnabled
                 thirdPartyCookiesEnabled

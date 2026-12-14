@@ -42,6 +42,7 @@ const chat: typeof enChat = {
     loadingOlder: 'Eski mesajlar yükleniyor...',
     olderRetry: 'Eski mesajlar yüklenemedi. Tekrar denemek için dokunun',
     refreshRetry: 'Sohbet yenilenemedi. Tekrar denemek için dokunun',
+    refresh: 'Yenile',
     startOfConversation: '{{name}} ile doğrudan sohbetinizin başlangıcı.',
     typeMessage: 'Mesajınızı yazın...',
     typeReply: 'Yanıtınızı buraya yazın...',

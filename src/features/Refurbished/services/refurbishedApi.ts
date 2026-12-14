@@ -506,10 +506,6 @@ export async function getRefurbishedCartData(): Promise<{ items: any[]; cartId?:
   };
 }
 
-export async function clearRefurbishedCartApi(): Promise<void> {
-  await apiClient.delete('/refurbished/cart/my-cart/clear');
-}
-
 // Cart changes go to the server only. A failure is thrown so the screen can tell the customer
 // (a copy kept on the phone would never reach the order).
 export async function addRefurbishedCartItem(

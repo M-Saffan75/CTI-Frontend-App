@@ -11,6 +11,7 @@ import {
   shoppingCartExtra,
 } from '@/assets/icons';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import { useWishlist } from '@/roles/Customer/context/WishlistContext';
 import { useCart } from '@/roles/Customer/context/CartContext';
@@ -91,7 +92,7 @@ export default function RefurbishedHeader({
           <Image source={ctiLogo} style={styles.logo} resizeMode="contain" />
         </TouchableOpacity>
 
-        {showActions && (
+        {showActions && canShop() && (
           <View style={styles.actionsRow}>
             <TouchableOpacity
               onPress={handleWishlist}

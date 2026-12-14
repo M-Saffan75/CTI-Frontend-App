@@ -23,8 +23,6 @@ import { lower } from '@/i18n/locale';
 import { FadeUp } from '@/animations';
 import {
   arrowLeftBold,
-  blogExtra,
-  bookmarkBold,
   chevronDownBold,
   commentDotsBold,
   exclamationCircleBold,
@@ -65,8 +63,6 @@ const MENU: MenuItem[] = [
   { label: 'settings.menu.disputes', icon: exclamationCircleBold, screen: 'Disputes' },
   { label: 'settings.menu.advertisements', icon: tagBold, url: getWebRepairmanAdsUrl },
   { label: 'settings.menu.about', icon: infoCircleBold, screen: 'About', params: { hideShop: true } },
-  { label: 'settings.menu.academy', icon: bookmarkBold, screen: 'Academy' },
-  { label: 'settings.menu.blogs', icon: blogExtra, screen: 'Blogs' },
   { label: 'settings.menu.myMessages', icon: commentDotsBold, screen: 'ChatList' },
   { label: 'settings.menu.changePassword', icon: lockBold, screen: 'ChangePassword' },
   { label: 'settings.menu.privacyPolicy', icon: shieldBold, screen: 'PrivacyPolicy' },

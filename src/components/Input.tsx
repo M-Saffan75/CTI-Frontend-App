@@ -14,6 +14,7 @@ export default function Input({
   placeholder = '',
   error = '',
   password = false,
+  prefix = '', // fixed text before the value, such as a country code
   style = null,
   ...rest
 }) {
@@ -30,6 +31,7 @@ export default function Input({
           { backgroundColor: colors.inputBg },
           error && { borderColor: colors.error, borderWidth: 1 },
         ]}>
+        {prefix ? <Text style={[styles.prefix, { color: colors.text }]}>{prefix}</Text> : null}
         <TextInput
           value={value}
           onChangeText={onChangeText}
@@ -72,6 +74,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
+  prefix: { fontFamily: fonts.medium, fontSize: 15 },
   input: {
     flex: 1,
     fontFamily: fonts.regular,

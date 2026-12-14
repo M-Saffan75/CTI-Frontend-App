@@ -40,7 +40,6 @@ function FloatingTabBar({ state, navigation }) {
             <Squeeze
               key={route.key}
               onPress={() => navigation.navigate(route.name)}
-              scale={0.9}
               style={styles.tabWrap}>
               {/* Squeeze only centers this View as a block — without its own
                   alignItems:'center', the icon and label center on different
@@ -68,6 +67,8 @@ function FloatingTabBar({ state, navigation }) {
 }
 
 
+const renderTabBar = props => <FloatingTabBar {...props} />;
+
 // The 4 tabs at the bottom of every Customer screen. Settings, Blogs, etc. are
 // pushed on top of this from CustomerNavigator, which hides the tab bar for them.
 export default function CustomerTabs() {
@@ -76,7 +77,7 @@ export default function CustomerTabs() {
     <Tab.Navigator
       id="CustomerTabs"
       screenOptions={{ headerShown: false }}
-      tabBar={props => <FloatingTabBar {...props} />}>
+      tabBar={renderTabBar}>
       {TABS.map(tab => (
         <Tab.Screen key={tab.name} name={tab.name} component={tab.component} />
       ))}

@@ -92,24 +92,14 @@ Per Section 2b of the project brief, **the mobile app does NOT have KYC, documen
 ## 5. Payments Architecture Analysis
 
 - **Payment Provider**: **iyzico / Iyzipay** (Turkish gateway, sandbox endpoint `https://sandbox-api.iyzipay.com`).
-- **Payment Method Flow (Web & Mobile)**:
-  - Both web (`checkout/page.jsx`) and mobile (`CheckoutScreen.tsx`) use **server-to-server direct payment** via backend `createIyzicoPayment`.
-  - Client sends: `cardNumber`, `cardHolder`, `expireMonth`, `expireYear`, `cvc`, `paymentMethod: 'card'`.
-  - Backend executes `iyzipay.payment.create` synchronously.
-  - **No 3D Secure / WebView redirect** is currently enforced for standard checkout.
-- **Mobile `CheckoutScreen.tsx` Status**:
-  - Implements complete form inputs for Turkish/international shipping address.
-  - Client-side card validation: 16-digit format, Luhn algorithm checksum, expiration date check, CVV check.
-  - Calls `createCustomerOrderApi()` (`POST /api/e-commerce/orders/create` or `POST /api/refurbished/orders/create`).
-  - Supports `card` and `cod` (Cash on Delivery).
-  - Handles cart clearing and order success navigation.
+- **Since 2026-11-28 (backend `new-work`)**: every payment made in the app (repair and product orders) uses the iyzico hosted Checkout Form. The app has no card fields. See sections 40 and 44. The local web copy still uses the old endpoints.
 
 ---
 
 ## 6. Infrastructure, Base URL & Cold Start Audit
 
 ### 6.1 Base URL & Environment Config
-- **Current URL**: Hardcoded as `https://tbt-backend-hwu3.onrender.com/api` in `src/services/apiClient.ts` and `src/services/socketService.ts`.
+- **Current URL**: `SERVER_ORIGIN` in `src/constants/config.ts`. Since 2026-11-30 it is the local backend `http://localhost:8000` (USB phone, `adb reverse tcp:8000 tcp:8000`, debug builds only). The live line `https://tbt-backend-hwu3.onrender.com` is commented out and must be restored before a release build.
 - **Environment**: There is **no `.env` file** and no runtime environment switcher in the mobile repository.
 - **Staging / Local**: Staging is Render production (`tbt-backend-hwu3.onrender.com`). Local backend runs on `http://localhost:5000` or local LAN IP.
 - **Recommendation**: Create a centralized config `src/constants/config.ts` reading from env or a single togglable constant so switching between local LAN and Render is one line.
@@ -395,7 +385,7 @@ FINAL VERIFIED TOTALS:
 
 ## 24. Customer part 1 fixes (M1-M12, S1-S16)
 - Cart and checkout (like the web): the cart is grouped by seller (`CartScreen.groupCart`) plus one refurbished group; each group is checked out alone. The order request sends `cartId` (+ `sellerId` for marketplace) for cart checkouts and `items` for Buy Now (which no longer adds to the cart). The backend removes what it ordered, so the app no longer clears the whole cart. No shipping fee is added anywhere (the backend charges none); Checkout shows an order summary with the total. `CartContext` exposes `standardCartId` and `refurbishedCartId`; `CartProvider` is also mounted in `RepairmanNavigator`.
-- Unknown order result (no answer from the backend): `CheckoutScreen` blocks Place Order and checks the Orders list (`getAllCustomerOrdersPage`) before allowing another try (no second charge).
+- Unknown payment result: `CheckoutScreen` blocks Place Order until the server gives a final status (section 44).
 - Failed loads never empty the data: `getCartApi`, `getWishlistApi`, `getProductReviewsApi`, `fetchEcomProductsPage`, `getSellerStoreApi`, `getCustomerOrdersPage`, `getCustomerReturnsApi` throw; screens show the error with a retry. Cart and wishlist keep their last items when a refresh fails. The saved wishlist is removed on logout.
 - Lists are paged: products (`PAGE_SIZE` 12, search box, all filters sent to the backend, `utils/productFilters.ts` holds the filter types, the price range 0-100000 and a small bus between the filter screen and the list), seller store (20), orders (10 per store).
 - Orders: cancel only for pending orders (the backend rule) with the backend message; each order knows if it is refurbished (`isRefurbished`); no invented return id, address, customer name, shipping fee or warranty; status colours per status; cancelled orders show a note instead of the progress bar.
@@ -493,10 +483,33 @@ FINAL VERIFIED TOTALS:
 - New texts: `i18n/locales/{en,tr}/flow.ts`.
 
 ## 41. Backend `main` (26 Nov 2026) compatibility
-- Product and refurbished checkout: card only (no cash on delivery). Variant, stock and seller availability are checked by the server; its message is shown.
+- Product and refurbished checkout: no cash on delivery (payment is in section 44). Variant, stock and seller availability are checked by the server; its message is shown.
 - Turkey only: `utils/turkey.ts` (mobile on signup and customer profile; any Turkish number for the seller store). Seller working hours are sent as "9:00 AM" (`Seller/features/Profile/utils/hours.ts`). Seller product photos are resized (5 MB limit).
 
 ## 42. Service booking (`features/ServiceBooking/`)
 - Customer: Settings "Book a Service" or Jobs screen button -> `ServiceBrowse` -> `ServiceDetail` (request) -> `ServiceRequests` (cancel, Accept and pay via `RepairCheckout` `{quotationId}`, chat). API: `GET /public/repairman-services`, `/:id`, `POST /service-requests`, `GET /service-requests/mine`, `POST /:id/cancel`.
 - Repairman: Settings "Booking Requests" -> `ServiceRequests` (`GET /service-requests/incoming`, `POST /:id/accept|reject`).
 - `service_request_*` notifications open `ServiceRequests`. The "pickup available" switch of a catalog service is set on the website.
+
+## 43. Backend `main` commit of 27 Nov
+- Product reviews: one per customer, no edit or delete. `review-eligibility` also returns the customer's `review`, which replaces the form.
+- Chat presence: `chat_joined` (`otherOnline`), `user_status_changed`, and `online` on each `/chat/list` row.
+- Newer notifications carry only `data.link`; routing is in `Notifications/utils/notificationDetails.ts` (seller return notifications open `ReturnRequests`). Refurbished seller items are website only.
+- Backend now has refurbished product reviews; the app does not show them yet.
+
+## 44. Product payment on iyzico (backend `new-work`, 28 Nov)
+- `CheckoutScreen` -> `Payment/hooks/useStoreCheckout.ts` -> `Payment/services/storeCheckoutApi.ts`: `POST /e-commerce|refurbished/orders/checkout/init` `{cartId, sellerId?}` or `{items}`, plus `shippingAddress`, `locale` -> `{checkoutId, amount, paymentPageUrl}` or `{alreadyPaid}`.
+- `PaymentWebModal` (shared with repair payment, `read` prop) closes on `/<lang>/checkout?checkout=<id>` or `/<lang>/orders?payment=error` (`storeReturn`).
+- Result: `GET .../orders/checkout/:id` `completed | failed | verifying | refunded | on_hold`. Asking for an unpaid checkout closes it and frees the stock. The server creates the order and removes bought items from the cart.
+- Old `/orders/create` returns 410. Seller shipping fee payment and repairman wallet top-up are website only. Seller ad card is added on the website; the backend still takes that card on its own server (not hosted).
+- Notifications: `refund_sent`, `refund_pending`, `new_order` open Orders (customer); `shipment_created` opens the seller order.
+- Test `__tests__/storeCheckout.test.ts`.
+- Phone in checkout, repair payment and sell device form: fixed `+90` (`Input` `prefix` prop), `nationalDigits` in `utils/turkey.ts`; sent as `+90XXXXXXXXXX`.
+
+## 45. Press feedback
+- `components/Squeeze.tsx` is the one press animation (spring, scale 0.96): `Button` (dialog buttons) and the three bottom tab bars use it with the default scale.
+
+## 46. Repairman has no shop
+- Backend orders (`/e-commerce|refurbished/orders/checkout/init`) are `requireRole('customer')`.
+- `utils/shop.ts` `canShop()` hides cart and wishlist icons on shared screens (Blogs, BlogDetail, CourseDetail, ExpertRepairmen, `RefurbishedHeader`) and "Browse store" after a sell request.
+- `RepairmanNavigator` has no shop routes and no `CartProvider` / `WishlistProvider`. It keeps Orders, OrderDetail and the sell device screens. Older notes about a Repairman `Products` route are outdated.

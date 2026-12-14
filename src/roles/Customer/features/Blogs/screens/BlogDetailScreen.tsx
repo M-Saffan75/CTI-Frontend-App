@@ -8,6 +8,7 @@ import CtiLoader from '@/components/CtiLoader';
 import { FadeUp } from '@/animations';
 import { arrowLeftBold, calendarBold, clockBold, packageBold, shoppingCartExtra } from '@/assets/icons';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import blogApi, { MobileBlog } from '@/services/blogApi';
 import { upper } from '@/i18n/locale';
@@ -53,11 +54,13 @@ export default function BlogDetailScreen({ navigation, route }: any) {
           </View>
         </Squeeze>
 
-        <View style={styles.headerIcons}>
-          <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
-            <Icon source={shoppingCartExtra} size={24} color={colors.text} />
-          </Squeeze>
-        </View>
+        {canShop() ? (
+          <View style={styles.headerIcons}>
+            <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
+              <Icon source={shoppingCartExtra} size={24} color={colors.text} />
+            </Squeeze>
+          </View>
+        ) : null}
       </View>
 
       {loading ? (

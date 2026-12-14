@@ -101,8 +101,6 @@ const sellerAuto = {
     johnDoe: 'John Doe',
     n03xxXxxxxxx: '03xx xxxxxxx',
     signUp2: 'Sign Up',
-    or: 'Or',
-    google: 'Google',
     otpResent: 'OTP Resent',
     yourEmail: 'your email',
     resendFailed: 'Resend Failed',

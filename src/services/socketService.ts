@@ -435,17 +435,10 @@ class SocketService {
   }
 
   /**
-   * Listen for user coming online
+   * Someone came online or went offline
    */
-  onUserOnline(callback: (data: any) => void): () => void {
-    return this.on('user_online', callback);
-  }
-
-  /**
-   * Listen for user going offline
-   */
-  onUserOffline(callback: (data: any) => void): () => void {
-    return this.on('user_offline', callback);
+  onUserStatus(callback: (data: { userId: string; status: 'online' | 'offline' }) => void): () => void {
+    return this.on('user_status_changed', callback);
   }
 
   // --- Specialized Helper Listeners matching Web App ---

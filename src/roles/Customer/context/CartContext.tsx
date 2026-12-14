@@ -269,8 +269,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 export function useCart(): CartContextType {
   const value = useContext(CartContext);
   if (!value) {
-    // Every role that shows the shop must wrap it in a CartProvider; say so while developing
-    if (__DEV__) console.warn('[useCart] used outside a CartProvider: the cart will not work');
+    // A role without the shop has no provider: shared screens get an empty cart
     return {
       cartItems: [],
       cartCount: 0,

@@ -774,7 +774,7 @@ export interface ReceivedReview {
   repairmanResponse?: { text?: string; respondedAt?: string } | null;
   helpfulVotes?: number;
   createdAt: string;
-  customerId?: { _id?: string; name?: string; profilePicture?: string } | null;
+  customerId?: { _id?: string; name?: string; profileImage?: string; profilePicture?: string } | null;
 }
 
 export interface ReviewsPage {
@@ -897,6 +897,23 @@ const PENDING_TRANSITIONS: StatusTransition[] = [
 
 export const repairmanApi = {
   getProfile: () => get<RepairmanProfile>('/repairman/profile'),
+
+  // Small profile fields only; documents, ID and services stay on the website. The web sends the same shape.
+  updateProfile: async (
+    fields: Record<string, unknown>,
+    photo?: { uri: string; type?: string; fileName?: string },
+  ) => {
+    const form = new FormData();
+    form.append('repairmanProfile', JSON.stringify(fields));
+    if (photo?.uri) {
+      form.append('profilePhoto', {
+        uri: photo.uri,
+        type: photo.type || 'image/jpeg',
+        name: photo.fileName || 'profile.jpg',
+      } as any);
+    }
+    return send<unknown>('put', '/repairman/profile', form);
+  },
 
   getHome: () => get<DashboardHome>('/repairman/dashboard'),
 

@@ -16,10 +16,11 @@ import { normalizeApiError } from '@/services/apiError';
 import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import { formatMoney } from '@/utils/money';
+import { nationalDigits, toTurkishMobile } from '@/utils/turkey';
 import { markJobsChanged } from '../../Jobs/utils/jobLive';
 import PaymentWebModal from '../components/PaymentWebModal';
 import { BuyerDetails, PayTarget, PaymentData, getPaymentData, initCheckout } from '../services/paymentApi';
-import { FormErrors, Outcome, PageResult, RepairMethod, checkBuyer, methodsFor, outcomeOf, priceOf } from '../utils/paymentRules';
+import { FormErrors, Outcome, PageResult, RepairMethod, checkBuyer, methodsFor, outcomeOf, pageResult, priceOf } from '../utils/paymentRules';
 
 const METHOD_LABEL = { 'drop-off': 'flow.pay.dropOff', pickup: 'flow.pay.pickup', 'home-service': 'flow.pay.home' } as const;
 const FIELDS: (keyof BuyerDetails)[] = ['firstName', 'lastName', 'email', 'phone', 'address', 'city'];
@@ -31,7 +32,8 @@ function startDetails(): BuyerDetails {
     firstName,
     lastName: rest.join(' '),
     email: user?.email || '',
-    phone: user?.phone || '',
+    // a saved number that is not a Turkish mobile is left empty, never cut into a wrong one
+    phone: nationalDigits(toTurkishMobile(user?.phone || '') || ''),
     address: typeof user?.address === 'string' ? user.address : '',
     city: typeof user?.city === 'string' ? user.city : '',
   };
@@ -83,7 +85,7 @@ export default function RepairCheckoutScreen({ navigation, route }: any) {
   }, [load]);
 
   const body = () => ({
-    userDetails: details,
+    userDetails: { ...details, phone: toTurkishMobile(details.phone) || details.phone },
     // the offer and quotation endpoints spell these two fields differently
     isPickup: method === 'pickup',
     isPickUp: method === 'pickup',
@@ -245,10 +247,12 @@ export default function RepairCheckoutScreen({ navigation, route }: any) {
               label={t(`flow.pay.${key}`)}
               value={details[key]}
               onChangeText={(text: string) => {
-                setDetails(prev => ({ ...prev, [key]: text }));
+                setDetails(prev => ({ ...prev, [key]: key === 'phone' ? nationalDigits(text) : text }));
                 setErrors(prev => ({ ...prev, [key]: undefined }));
               }}
               error={errorText(key)}
+              prefix={key === 'phone' ? '+90' : ''}
+              placeholder={key === 'phone' ? '532 123 45 67' : ''}
               keyboardType={key === 'email' ? 'email-address' : key === 'phone' ? 'phone-pad' : 'default'}
               autoCapitalize={key === 'email' ? 'none' : 'words'}
             />
@@ -273,7 +277,7 @@ export default function RepairCheckoutScreen({ navigation, route }: any) {
         <Text style={[styles.headerTitle, { color: colors.text }]}>{t('flow.pay.title')}</Text>
       </View>
       <KeyboardSafeView>{content}</KeyboardSafeView>
-      <PaymentWebModal url={pageUrl} onFinish={onPageFinish} />
+      <PaymentWebModal url={pageUrl} read={pageResult} onFinish={onPageFinish} />
       <AlertModal
         visible={Boolean(alert)}
         type="error"

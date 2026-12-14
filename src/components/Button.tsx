@@ -24,8 +24,6 @@ export default function Button({
   color = null,
   icon = null,
   iconPosition = 'right',
-  // Multi-colour logos (Google) must not be tinted or they turn into a blob.
-  tintIcon = true,
   loading = false,
   disabled = false,
   fullWidth = true,
@@ -63,13 +61,13 @@ export default function Button({
       ) : (
         <>
           {icon && iconPosition === 'left' && (
-            <Icon source={icon} size={sizing.icon} color={tintIcon ? textColor : null} />
+            <Icon source={icon} size={sizing.icon} color={textColor} />
           )}
           <Text style={[styles.title, { color: textColor, fontSize: sizing.fontSize }, textStyle]}>
             {title}
           </Text>
           {icon && iconPosition === 'right' && (
-            <Icon source={icon} size={sizing.icon} color={tintIcon ? textColor : null} />
+            <Icon source={icon} size={sizing.icon} color={textColor} />
           )}
         </>
       )}

@@ -164,7 +164,8 @@ export default function SellerOrderDetailScreen({ navigation, route }: any) {
     const payStyle = getStatusStyle(PAYMENT_STATUS_STYLE, order.paymentStatus);
     const canStart = order.status === 'pending';
     const cancellable = ['pending', 'processing', 'shipping', 'shipped'].includes(order.status);
-    const canCancel = cancellable && !order.shipment.created;
+    // a shipped order or one with a courier booking can no longer be cancelled
+    const canCancel = cancellable && order.status !== 'shipped' && !order.shipment.created;
     const websiteStep = WEBSITE_STEP[order.status];
     // Same as the web: the shipping cost is taken out of the earnings once the shipment exists
     const netEarnings = Math.max(0, order.totals.earnings - (order.shipment.created ? order.totals.shippingFee : 0));

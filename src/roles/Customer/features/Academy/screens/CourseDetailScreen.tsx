@@ -35,6 +35,7 @@ import {
 import { ctiLogo } from '@/assets/images';
 import { getWebAcademyCourseUrl } from '@/constants/config';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import { useWishlist } from '@/roles/Customer/context/WishlistContext';
 import academyApi, { AcademicCourseItem } from '@/services/academyApi';
@@ -440,21 +441,23 @@ export default function CourseDetailScreen({ navigation, route }: any) {
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Image source={ctiLogo} resizeMode="contain" style={styles.logo} />
 
-        <View style={styles.headerIcons}>
-          <Squeeze onPress={() => navigation.navigate('Wishlist')} scale={0.85}>
-            <View>
-              <Icon source={heartExtra} size={24} color={colors.text} />
-              {wishlistIds.length > 0 && (
-                <View style={[styles.badge, { backgroundColor: colors.error }]}>
-                  <Text style={styles.badgeText}>{wishlistIds.length}</Text>
-                </View>
-              )}
-            </View>
-          </Squeeze>
-          <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
-            <Icon source={shoppingCartExtra} size={24} color={colors.text} />
-          </Squeeze>
-        </View>
+        {canShop() ? (
+          <View style={styles.headerIcons}>
+            <Squeeze onPress={() => navigation.navigate('Wishlist')} scale={0.85}>
+              <View>
+                <Icon source={heartExtra} size={24} color={colors.text} />
+                {wishlistIds.length > 0 && (
+                  <View style={[styles.badge, { backgroundColor: colors.error }]}>
+                    <Text style={styles.badgeText}>{wishlistIds.length}</Text>
+                  </View>
+                )}
+              </View>
+            </Squeeze>
+            <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
+              <Icon source={shoppingCartExtra} size={24} color={colors.text} />
+            </Squeeze>
+          </View>
+        ) : null}
       </View>
 
       <ScrollView

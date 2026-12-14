@@ -18,6 +18,7 @@ import {
   shoppingBasketBold,
 } from '@/assets/icons';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import RefurbishedHeader from '../components/RefurbishedHeader';
 import { Trans, useTranslation } from 'react-i18next';
@@ -36,6 +37,10 @@ export default function ApplicationSubmittedScreen({ navigation, route }: any) {
   const vidCount = route?.params?.vidCount || 0;
 
   const handleGoHome = () => {
+    if (!canShop()) {
+      navigation.popToTop();
+      return;
+    }
     try {
       const state = navigation.getState?.();
       const firstRoute = state?.routes?.[0];
@@ -118,19 +123,21 @@ export default function ApplicationSubmittedScreen({ navigation, route }: any) {
             </Text>
 
             <View style={styles.ctaRow}>
-              <TouchableOpacity
-                onPress={handleGoMarketplace}
-                style={[
-                  styles.ctaSecondaryBtn,
-                  { backgroundColor: colors.surfaceAlt, borderColor: colors.border + '44' },
-                ]}>
-                <View style={styles.ctaBtnContent}>
-                  <Icon source={shoppingBasketBold} size={16} color={colors.text} />
-                  <Text style={[styles.ctaSecondaryText, { color: colors.text }]}>
-                    {t('customer.browseStore')}
-                  </Text>
-                </View>
-              </TouchableOpacity>
+              {canShop() ? (
+                <TouchableOpacity
+                  onPress={handleGoMarketplace}
+                  style={[
+                    styles.ctaSecondaryBtn,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border + '44' },
+                  ]}>
+                  <View style={styles.ctaBtnContent}>
+                    <Icon source={shoppingBasketBold} size={16} color={colors.text} />
+                    <Text style={[styles.ctaSecondaryText, { color: colors.text }]}>
+                      {t('customer.browseStore')}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ) : null}
 
               <Squeeze
                 onPress={handleGoHome}

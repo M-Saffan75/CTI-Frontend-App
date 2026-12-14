@@ -46,8 +46,9 @@ export function useOrderStatusChecker(): () => boolean {
 function readEvent(source: any): OrderStatusEvent | null {
   const data = source?.data || {};
   const type = source?.type || data.type;
-  if (type !== 'order_status_update' && type !== 'refurbished_order_status') return null;
-  // Refurbished notifications carry only link: /orders/<id>
+  const types = ['order_status_update', 'refurbished_order_status', 'order_delivered', 'refund_sent', 'refund_pending'];
+  if (!types.includes(type)) return null;
+  // Some notifications carry only link: /orders/<id>
   const linkId = String(data.link || '').match(/\/orders\/([^/?#]+)/)?.[1];
   const orderId = String(data.orderId || source?.orderId || linkId || '');
   if (!orderId) return null;

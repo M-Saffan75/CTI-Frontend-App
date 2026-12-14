@@ -391,16 +391,6 @@ export async function updateSellerOrderStatusApi(
   };
 }
 
-// Same map as the backend and the web order page
-export const ORDER_NEXT_STATUS: Record<string, string[]> = {
-  pending: ['processing', 'cancelled'],
-  processing: ['shipping', 'cancelled'],
-  shipping: ['shipped', 'cancelled'],
-  shipped: ['delivered', 'cancelled'],
-  delivered: [],
-  cancelled: [],
-};
-
 export interface SellerCancelledOrder {
   id: string;
   orderNo: string;

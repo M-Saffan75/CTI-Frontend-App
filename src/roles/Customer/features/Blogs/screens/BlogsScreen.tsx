@@ -18,6 +18,7 @@ import { arrowLeftBold, calendarBold, packageBold, shoppingCartExtra } from '@/a
 import { ctiLogo } from '@/assets/images';
 import { ErrorState } from '@/components/states';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import blogApi, { MobileBlog } from '@/services/blogApi';
 import { useTranslation } from 'react-i18next';
@@ -101,11 +102,13 @@ export default function BlogsScreen({ navigation }: any) {
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Image source={ctiLogo} resizeMode="contain" style={styles.logo} />
 
-        <View style={styles.headerIcons}>
-          <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
-            <Icon source={shoppingCartExtra} size={24} color={colors.text} />
-          </Squeeze>
-        </View>
+        {canShop() ? (
+          <View style={styles.headerIcons}>
+            <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
+              <Icon source={shoppingCartExtra} size={24} color={colors.text} />
+            </Squeeze>
+          </View>
+        ) : null}
       </View>
 
       <ScrollView

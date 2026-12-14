@@ -94,8 +94,9 @@ export async function fetchChatList(page = 1, limit = 30): Promise<ChatItem[]> {
               id: other.id || other._id || '',
               name: other.name || '',
               avatar: other.avatar || null,
-              isOnline: Boolean(other.isOnline),
-              lastSeen: other.lastSeen,
+              // the list says it per chat
+              isOnline: Boolean(c.online),
+              lastSeen: c.lastSeen || undefined,
               role: other.role,
             },
             lastMessage: c.lastMessage || null,

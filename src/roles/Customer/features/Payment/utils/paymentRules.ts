@@ -1,3 +1,4 @@
+import { toTurkishMobile } from '@/utils/turkey';
 import { BuyerDetails, PaymentData } from '../services/paymentApi';
 
 export type RepairMethod = 'drop-off' | 'pickup' | 'home-service';
@@ -6,9 +7,23 @@ export type RepairMethod = 'drop-off' | 'pickup' | 'home-service';
 // the app always asks the server whether the money and the booking really exist.
 export type PageResult = 'success' | 'failed' | 'verifying' | 'pending' | 'refunded' | 'on_hold' | 'error';
 
-export function pageResult(url: string): PageResult | null {
+// false for iyzico's own pages and for app links
+const isReturnHost = (url: string) => {
   const host = /^https?:\/\/([^/?#]+)/i.exec(url)?.[1] || '';
-  if (!host || /(^|\.)iyzipay\.com$/i.test(host)) return null;
+  return Boolean(host) && !/(^|\.)iyzipay\.com$/i.test(host);
+};
+
+// Product orders come back to /<lang>/checkout?...checkout=<id> (backend storeCheckoutCallback)
+export function storeReturn(url: string): 'done' | null {
+  if (!isReturnHost(url)) return null;
+  return /\/(?:en|tr)\/checkout\/?\?(?:[^#]*&)?checkout=[a-f0-9]{24}(?![a-f0-9])/i.test(url) ||
+    /\/(?:en|tr)\/orders\/?\?(?:[^#]*&)?payment=error\b/i.test(url)
+    ? 'done'
+    : null;
+}
+
+export function pageResult(url: string): PageResult | null {
+  if (!isReturnHost(url)) return null;
   if (url.includes('/payment/order-confirmation')) return 'success';
   const match = /\/(?:payment|my-account)\/?\?(?:[^#]*&)?payment=(failed|verifying|pending|refunded|on_hold|error)\b/.exec(url);
   return match ? (match[1] as PageResult) : null;
@@ -67,8 +82,7 @@ export function checkBuyer(details: BuyerDetails, method: RepairMethod, pickupAd
     if (!details[key].trim()) errors[key] = 'required';
   });
   if (!errors.email && !/^\S+@\S+\.\S+$/.test(details.email.trim())) errors.email = 'invalidEmail';
-  const digits = details.phone.replace(/\D/g, '');
-  if (!errors.phone && (digits.length < 10 || digits.length > 15)) errors.phone = 'invalidPhone';
+  if (!errors.phone && !toTurkishMobile(details.phone)) errors.phone = 'invalidPhone';
   if (method === 'pickup' && !pickupAddress.trim()) errors.pickupAddress = 'required';
   return errors;
 }

@@ -68,7 +68,7 @@ function ReviewCard({
   const device = [review.deviceRepaired?.brand, review.deviceRepaired?.model]
     .filter(Boolean)
     .join(' ');
-  const avatar = review.customerId?.profilePicture;
+  const avatar = review.customerId?.profileImage || review.customerId?.profilePicture;
   const reply = review.repairmanResponse?.text;
 
   return (

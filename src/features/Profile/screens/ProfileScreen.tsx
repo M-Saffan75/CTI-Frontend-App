@@ -408,7 +408,7 @@ export default function ProfileScreen({ navigation }: any) {
                 <Text style={[styles.accountLabel, { color: colors.textMuted }]}>{t('profile.accountStatus')}</Text>
               </View>
               <Text style={[styles.accountVal, { color: colors.text, textTransform: 'capitalize' }]}>
-                {t(`profile.status.${profile.status || 'active'}`, { defaultValue: profile.status || '' })}
+                {profile.status ? t(`profile.status.${profile.status}`, { defaultValue: profile.status }) : '-'}
               </Text>
             </View>
 

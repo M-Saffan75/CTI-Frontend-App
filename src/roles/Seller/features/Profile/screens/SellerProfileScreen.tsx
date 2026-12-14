@@ -41,6 +41,7 @@ import {
 import { getWebSellerProfileEditUrl } from '@/constants/config';
 import { ApiError, normalizeApiError } from '@/services/apiError';
 import AuthService from '@/services/authService';
+import apiClient from '@/services/apiClient';
 import { useTheme } from '@/theme/ThemeContext';
 import { fonts } from '@/theme/fonts';
 import { formatDate, openWebsite } from '../../../utils/sellerUtils';
@@ -128,6 +129,7 @@ export default function SellerProfileScreen({ navigation, route }: any) {
   const insets = useSafeAreaInsets();
 
   const [seller, setSeller] = useState<SellerProfile | null>(null);
+  const [accountStatus, setAccountStatus] = useState('');
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -145,6 +147,15 @@ export default function SellerProfileScreen({ navigation, route }: any) {
       const data = await fetchSellerProfileApi();
       setSeller(data);
       setError(null);
+
+      // the admin's decision (approved, pending, suspended, blocked) is on the user account, not the store record
+      apiClient
+        .get('/auth/user-details')
+        .then(res => {
+          const d = res.data?.data || res.data?.user || res.data;
+          setAccountStatus(typeof d?.status === 'string' ? d.status : '');
+        })
+        .catch(() => {});
 
       const cached = AuthService.getCachedUser();
       if (data.profilePictureOrLogo && data.profilePictureOrLogo !== (cached?.avatar || cached?.profileImage)) {
@@ -371,7 +382,13 @@ export default function SellerProfileScreen({ navigation, route }: any) {
 
             <Card icon={shieldBold} title={t('profile.accountStatus')}>
               <Row icon={shieldBold} label={t('sellerAuto.kycStatus')} value={kycLabel(status)} />
-              <Row icon={checkCircleBold} label={t('sellerAuto.account')} value={seller.isActive === false ? t('profile.status.inactive') : t('profile.status.active')} />
+              <Row icon={checkCircleBold} label={t('sellerAuto.account')} value={
+                  accountStatus
+                    ? t(`profile.status.${accountStatus}`, { defaultValue: accountStatus })
+                    : seller.isActive === false
+                    ? t('profile.status.inactive')
+                    : t('profile.status.active')
+                } />
               <Row icon={mobileBold} label={t('sellerAuto.sellsRefurbished')} value={seller.sellsRefurbishedDevices ? t('common.yes') : 'No'} />
               <Row icon={discountBold} label={t('sellerAuto.commissionRate')} value={`${seller.commissionRate ?? 10}%`} />
               <Row icon={packageBold} label={t('sellerAuto.shippingMethod')} value={seller.shippingMethod} />

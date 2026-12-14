@@ -64,7 +64,6 @@ function FloatingTabBar({ state, navigation }: any) {
             <Squeeze
               key={route.key}
               onPress={() => navigation.navigate(route.name)}
-              scale={0.9}
               style={styles.tabWrap}
             >
               <View style={styles.tab}>

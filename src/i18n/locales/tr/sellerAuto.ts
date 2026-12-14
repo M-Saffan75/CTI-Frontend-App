@@ -102,8 +102,6 @@ const sellerAuto: typeof enCustomerAuto = {
     johnDoe: 'Ahmet Yılmaz',
     n03xxXxxxxxx: '03xx xxxxxxx',
     signUp2: 'Kayıt Ol',
-    or: 'Veya',
-    google: 'Google',
     otpResent: 'Kod Yeniden Gönderildi',
     yourEmail: 'e-postanız',
     resendFailed: 'Yeniden Gönderme Başarısız',

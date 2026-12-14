@@ -40,6 +40,7 @@ const chat = {
     loadingOlder: 'Loading older messages...',
     olderRetry: 'Could not load older messages. Tap to retry',
     refreshRetry: 'Could not refresh the conversation. Tap to retry',
+    refresh: 'Refresh',
     startOfConversation: 'This is the start of your direct conversation with {{name}}.',
     typeMessage: 'Type your message...',
     typeReply: 'Type your reply here...',

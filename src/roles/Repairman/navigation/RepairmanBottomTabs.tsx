@@ -69,7 +69,6 @@ function FloatingTabBar({ state, navigation }) {
             <Squeeze
               key={route.key}
               onPress={() => navigation.navigate(route.name)}
-              scale={0.9}
               style={styles.tabWrap}
             >
               {/* Squeeze only centers this View as a block — without its own
@@ -101,13 +100,15 @@ function FloatingTabBar({ state, navigation }) {
   );
 }
 
+const renderTabBar = props => <FloatingTabBar {...props} />;
+
 export default function RepairmanBottomTabs() {
   useTranslation();
   return (
     <Tab.Navigator
       id="RepairmanTabs"
       screenOptions={{ headerShown: false }}
-      tabBar={props => <FloatingTabBar {...props} />}
+      tabBar={renderTabBar}
     >
       {TABS.map(tab => (
         <Tab.Screen key={tab.name} name={tab.name} component={tab.component} />

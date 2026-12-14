@@ -47,10 +47,12 @@ function ChatRow({
   chat,
   navigation,
   fallbackName,
+  showPresence,
 }: {
   chat: ChatItem;
   navigation: any;
   fallbackName: string;
+  showPresence: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -77,7 +79,7 @@ function ChatRow({
             name={chat.participant?.name || rowFallback}
             style={[styles.avatar, { borderWidth: 1, borderColor: colors.avatarBorder }]}
           />
-          {chat.participant?.isOnline && (
+          {showPresence && chat.participant?.isOnline && (
             <View
               style={[
                 styles.onlineDot,
@@ -213,7 +215,18 @@ export default function ChatListScreen({
       });
     });
 
+    const unsubStatus = socketService.onUserStatus(data => {
+      setChats(prev =>
+        prev.map(c =>
+          c.participant?.id && String(c.participant.id) === String(data.userId)
+            ? { ...c, participant: { ...c.participant, isOnline: data.status === 'online' } }
+            : c,
+        ),
+      );
+    });
+
     return () => {
+      unsubStatus();
       unsubListUpdate();
       unsubReconnect();
       unsubNewMsg();
@@ -296,7 +309,7 @@ export default function ChatListScreen({
           <View style={styles.list}>
             {filtered.map((chat, index) => (
               <FadeUp key={chat.chatId} delay={40 + index * 30} duration={350}>
-                <ChatRow chat={chat} navigation={navigation} fallbackName={fallbackName} />
+                <ChatRow chat={chat} navigation={navigation} fallbackName={fallbackName} showPresence={!isCustomer} />
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
               </FadeUp>
             ))}

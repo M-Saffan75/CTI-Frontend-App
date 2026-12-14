@@ -35,6 +35,7 @@ import {
 import { ctiLogo } from '@/assets/images';
 import { ErrorState } from '@/components/states';
 import { useTheme } from '@/theme/ThemeContext';
+import { canShop } from '@/utils/shop';
 import { fonts } from '@/theme/fonts';
 import { useWishlist } from '@/roles/Customer/context/WishlistContext';
 import { useCart } from '@/roles/Customer/context/CartContext';
@@ -490,28 +491,30 @@ export default function ExpertRepairmenScreen({ navigation, route }: any) {
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Image source={ctiLogo} resizeMode="contain" style={styles.logo} />
 
-        <View style={styles.headerIcons}>
-          <Squeeze onPress={() => navigation.navigate('Wishlist')} scale={0.85}>
-            <View>
-              <Icon source={heartExtra} size={24} color={colors.text} />
-              {wishlistIds.length > 0 && (
-                <View style={[styles.badge, { backgroundColor: colors.error }]}>
-                  <Text style={styles.badgeText}>{wishlistIds.length}</Text>
-                </View>
-              )}
-            </View>
-          </Squeeze>
-          <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
-            <View>
-              <Icon source={shoppingCartExtra} size={24} color={colors.text} />
-              {cartCount > 0 && (
-                <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                  <Text style={styles.badgeText}>{cartCount}</Text>
-                </View>
-              )}
-            </View>
-          </Squeeze>
-        </View>
+        {canShop() ? (
+          <View style={styles.headerIcons}>
+            <Squeeze onPress={() => navigation.navigate('Wishlist')} scale={0.85}>
+              <View>
+                <Icon source={heartExtra} size={24} color={colors.text} />
+                {wishlistIds.length > 0 && (
+                  <View style={[styles.badge, { backgroundColor: colors.error }]}>
+                    <Text style={styles.badgeText}>{wishlistIds.length}</Text>
+                  </View>
+                )}
+              </View>
+            </Squeeze>
+            <Squeeze onPress={() => navigation.navigate('Cart')} scale={0.85}>
+              <View>
+                <Icon source={shoppingCartExtra} size={24} color={colors.text} />
+                {cartCount > 0 && (
+                  <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                    <Text style={styles.badgeText}>{cartCount}</Text>
+                  </View>
+                )}
+              </View>
+            </Squeeze>
+          </View>
+        ) : null}
       </View>
 
       <ScrollView

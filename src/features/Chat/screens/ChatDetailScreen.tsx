@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Keyboard,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -247,6 +248,8 @@ export default function ChatDetailScreen({
     return !initialCached || initialCached.length === 0;
   });
   const [isOtherTyping, setIsOtherTyping] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
   const [historyError, setHistoryError] = useState('');
   const [hasMore, setHasMore] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -498,6 +501,20 @@ export default function ChatDetailScreen({
     [chatId, isSellerQuery, queryId, applyHistory],
   );
 
+  // The customer's refresh button: fetch again, keep what is loaded, then show the newest message
+  const refreshChat = useCallback(async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      await loadHistory(true);
+    } finally {
+      refreshingRef.current = false;
+      if (mountedRef.current) setRefreshing(false);
+    }
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+  }, [loadHistory]);
+
   // Older messages: the server pages by the id of the oldest message we hold
   const loadOlder = useCallback(async () => {
     if (!chatId || isSellerQuery || loadingOlder || !hasMore) return;
@@ -628,16 +645,13 @@ export default function ChatDetailScreen({
       }
     });
 
-    // Listen for participant online/offline
-    const unsubOnline = socketService.onUserOnline(data => {
-      if (data.chatId === chatId || data.userId === participantRef.current?.id) {
-        setParticipant(prev => ({ ...prev, isOnline: true }));
-      }
+    // Whether the other person is online: told when the chat is joined, then on every change
+    const unsubJoined = socketService.onChatJoined((data: any) => {
+      if (data?.chatId === chatId) setParticipant(prev => ({ ...prev, isOnline: Boolean(data.otherOnline) }));
     });
-
-    const unsubOffline = socketService.onUserOffline(data => {
-      if (data.chatId === chatId || data.userId === participantRef.current?.id) {
-        setParticipant(prev => ({ ...prev, isOnline: false }));
+    const unsubStatus = socketService.onUserStatus(data => {
+      if (String(data.userId) === String(participantRef.current?.id)) {
+        setParticipant(prev => ({ ...prev, isOnline: data.status === 'online' }));
       }
     });
 
@@ -651,8 +665,8 @@ export default function ChatDetailScreen({
       unsubQuote();
       unsubTypingStart();
       unsubTypingStop();
-      unsubOnline();
-      unsubOffline();
+      unsubJoined();
+      unsubStatus();
     };
   }, [chatId, role, loadHistory, removeMessage]);
 
@@ -831,6 +845,11 @@ export default function ChatDetailScreen({
     return msg.senderType === role;
   };
 
+  const questionLine = route?.params?.question
+    ? `${route.params.question}${queryId ? t('chat.idSuffix', { id: queryId }) : ''}`
+    : '';
+  const customerLine = isOtherTyping ? t('chat.typing') : questionLine;
+
   return (
     <KeyboardSafeView
       style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -850,27 +869,30 @@ export default function ChatDetailScreen({
 
         <View style={styles.headerText}>
           <Text style={[styles.headerName, { color: colors.text }]}>{participant.name}</Text>
-          <View style={styles.statusRow}>
-            <View
-              style={[
-                styles.onlineDot,
-                { backgroundColor: participant.isOnline ? colors.success : colors.textMuted },
-              ]}
-            />
-            <Text
-              style={[
-                styles.headerSubtitle,
-                { color: participant.isOnline ? colors.success : colors.textMuted },
-              ]}>
-              {isOtherTyping
-                ? t('chat.typing')
-                : route?.params?.question
-                ? `${route.params.question}${queryId ? t('chat.idSuffix', { id: queryId }) : ''}`
-                : participant.isOnline
-                ? t('chat.online')
-                : t('chat.offline')}
-            </Text>
-          </View>
+          {isCustomer ? (
+            // no online / offline for the customer; only "typing" and the enquiry question
+            customerLine ? (
+              <Text style={[styles.headerSubtitle, styles.customerLine, { color: colors.textMuted }]}>{customerLine}</Text>
+            ) : null
+          ) : (
+            <View style={styles.statusRow}>
+              <View
+                style={[
+                  styles.onlineDot,
+                  { backgroundColor: participant.isOnline ? colors.success : colors.textMuted },
+                ]}
+              />
+              <Text
+                style={[
+                  styles.headerSubtitle,
+                  { color: participant.isOnline ? colors.success : colors.textMuted },
+                ]}>
+                {isOtherTyping
+                  ? t('chat.typing')
+                  : questionLine || (participant.isOnline ? t('chat.online') : t('chat.offline'))}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
 
@@ -880,6 +902,7 @@ export default function ChatDetailScreen({
       ) : historyError && messages.length === 0 ? (
         <ErrorState error={historyError} onRetry={() => loadHistory(false)} fullScreen={false} />
       ) : (
+        <View style={styles.messageArea}>
         <ScrollView
           ref={scrollRef}
           style={styles.messageScroll}
@@ -963,6 +986,21 @@ export default function ChatDetailScreen({
             })
           )}
         </ScrollView>
+        {isCustomer ? (
+          <Squeeze
+            onPress={refreshChat}
+            disabled={refreshing}
+            scale={0.92}
+            style={[styles.refreshButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {refreshing ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={[styles.refreshIcon, { color: colors.primary }]}>{'\u21BB'}</Text>
+            )}
+            <Text style={[styles.refreshText, { color: colors.primary }]}>{t('chat.refresh')}</Text>
+          </Squeeze>
+        ) : null}
+        </View>
       )}
 
       {/* Input row */}
@@ -1027,6 +1065,22 @@ export default function ChatDetailScreen({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   messageScroll: { flex: 1 },
+  messageArea: { flex: 1 },
+  refreshButton: {
+    position: 'absolute',
+    top: 8,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  refreshIcon: { fontSize: 15, lineHeight: 18 },
+  refreshText: { fontFamily: fonts.medium, fontSize: 12 },
+  customerLine: { marginTop: 3 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

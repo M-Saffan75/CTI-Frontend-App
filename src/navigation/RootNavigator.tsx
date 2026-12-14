@@ -17,6 +17,8 @@ import { ROLES } from '@/constants/roles';
 import AuthService, { AuthUser } from '@/services/authService';
 import socketService from '@/services/socketService';
 import fcmService from '@/services/fcmService';
+import PushBanner from '@/components/PushBanner';
+import { navigationRef, openNotifications, flushPendingNotificationOpen } from './navigationRef';
 import { warmupApiServer } from '@/services/apiClient';
 import { onAuthLogout } from '@/services/authEvents';
 import { useUnreadNotificationsLive } from '@/services/unreadStore';
@@ -51,7 +53,7 @@ export default function RootNavigator() {
     warmupApiServer().catch(() => {});
 
     // Initialize push notifications
-    fcmService.initialize().catch(() => {});
+    fcmService.initialize(() => openNotifications()).catch(() => {});
 
     (async () => {
       try {
@@ -140,9 +142,15 @@ export default function RootNavigator() {
   if (loggedIn && stacks) {
     if (isKycApproved) {
       return (
-        <NavigationContainer theme={navigationTheme}>
-          <stacks.app onLogout={handleLogout} />
-        </NavigationContainer>
+        <>
+          <NavigationContainer
+            ref={navigationRef}
+            theme={navigationTheme}
+            onReady={flushPendingNotificationOpen}>
+            <stacks.app onLogout={handleLogout} />
+          </NavigationContainer>
+          <PushBanner />
+        </>
       );
     }
 
